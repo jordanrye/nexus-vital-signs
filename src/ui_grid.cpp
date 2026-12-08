@@ -283,6 +283,65 @@ namespace UI::Grid {
         }
     }
 
+    static VitalSignsDataLink::EPortraitResolution GetPortraitResolution(const PortraitIndicator_t& portrait)
+    {
+        if (portrait.resolution == "32 x 32") return VitalSignsDataLink::EPortraitResolution::Size32;
+        if (portrait.resolution == "64 x 64") return VitalSignsDataLink::EPortraitResolution::Size64;
+        if (portrait.resolution == "128 x 128") return VitalSignsDataLink::EPortraitResolution::Size128;
+
+        /* Automatic: the smallest resolution that covers the indicator */
+        const int size = ImMax(portrait.size.width, portrait.size.height);
+        if (size <= 32) return VitalSignsDataLink::EPortraitResolution::Size32;
+        if (size <= 64) return VitalSignsDataLink::EPortraitResolution::Size64;
+        return VitalSignsDataLink::EPortraitResolution::Size128;
+    }
+
+    static void DrawPortrait(ImDrawList* const drawList, const DrawProperties_t& properties, const PortraitIndicator_t& portrait, const VitalSignsDataLink::UserData_t& userData, bool isPreviewed)
+    {
+        if ((portrait.size.width <= 0) || (portrait.size.height <= 0))
+        {
+            return;
+        }
+
+        const ImVec2 portraitSize = ImVec2((float)portrait.size.width, (float)portrait.size.height);
+        const ImVec2 portraitPosition = CalcItemPosition(properties, portraitSize, portrait.position.anchor, portrait.position.offset);
+        const ImVec2 portraitPositionMax = portraitPosition + portraitSize;
+
+        VitalSignsDataLink::PortraitImage_t image{};
+        if (VitalsData)
+        {
+            image = VitalsData->getPortrait(userData.UserId, GetPortraitResolution(portrait));
+        }
+
+        if (image.Image.Resource != nullptr)
+        {
+            /* The portrait is square, so other shapes show its centre */
+            ImVec2 uv0 = ImVec2(image.U0, image.V0);
+            ImVec2 uv1 = ImVec2(image.U1, image.V1);
+            const float aspect = portraitSize.x / portraitSize.y;
+
+            if (aspect > 1.0f)
+            {
+                const float crop = (uv1.y - uv0.y) * (1.0f - (1.0f / aspect)) * 0.5f;
+                uv0.y += crop;
+                uv1.y -= crop;
+            }
+            else if (aspect < 1.0f)
+            {
+                const float crop = (uv1.x - uv0.x) * (1.0f - aspect) * 0.5f;
+                uv0.x += crop;
+                uv1.x -= crop;
+            }
+
+            drawList->AddImageRounded(image.Image.Resource, portraitPosition, portraitPositionMax, uv0, uv1, IM_COL32_WHITE, (float)portrait.rounding);
+        }
+        else if (isPreviewed)
+        {
+            /* Outlined while previewed, so it can be placed before a portrait is available */
+            drawList->AddRect(portraitPosition, portraitPositionMax, ImColor(255, 255, 255, 128), (float)portrait.rounding);
+        }
+    }
+
     static void CalcGridDimensions(int itemCount, const GridProperties_t& gridLayout, int& outRows, int& outColumns)
     {
         int cellDirectionMax = (gridLayout.frameDirection == "Left-to-right" || gridLayout.frameDirection == "Right-to-left") ? gridLayout.maxColumns : gridLayout.maxRows;
@@ -848,6 +907,14 @@ namespace UI::Grid {
                         isApplied = true;
                     }
                 }
+                else if (indicator.type == "Portrait")
+                {
+                    if (IsTriggerMet(indicator.portrait.trigger, userData, isPreviewed) || isTraversalForced)
+                    {
+                        outDrawables.push_back({ &indicator, isPreviewed });
+                        isApplied = true;
+                    }
+                }
     
                 if (isApplied)
                 {
@@ -1082,6 +1149,10 @@ namespace UI::Grid {
             }
                     
             drawList->AddText(font, fontSize, pos, color, text.c_str());
+        }
+        else if (indicator->type == "Portrait")
+        {
+            DrawPortrait(drawList, parentProperties, indicator->portrait, userData, isPreviewed);
         }
         else if (indicator->type == "Bar")
         {

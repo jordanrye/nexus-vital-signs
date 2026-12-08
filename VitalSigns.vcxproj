@@ -113,6 +113,7 @@
     <ClInclude Include="src\data_link\gw2re\Game\Map\MapDef.h" />
     <ClInclude Include="src\data_link\gw2re\Game\Marker\MarkerDef.h" />
     <ClInclude Include="src\data_link\gw2re\Game\MaterialCache\McMaterial.h" />
+    <ClInclude Include="src\data_link\gw2re\Game\Portraits\PortraitManager.h" />
     <ClInclude Include="src\data_link\gw2re\Game\MissionContext.h" />
     <ClInclude Include="src\data_link\gw2re\Game\Player\EPlayerFlags.h" />
     <ClInclude Include="src\data_link\gw2re\Game\Portal\PlChannel.h" />
@@ -195,6 +196,7 @@
     <ClCompile Include="src\data_link\gw2re\Game\Graphics\BgfxRendererD3D11.cpp" />
     <ClCompile Include="src\data_link\gw2re\Game\Graphics\GrTexture.cpp" />
     <ClCompile Include="src\data_link\gw2re\Game\MaterialCache\McMaterial.cpp" />
+    <ClCompile Include="src\data_link\gw2re\Game\Portraits\PortraitManager.cpp" />
     <ClCompile Include="src\data_link\gw2re\Game\Portal\PlChannel.cpp" />
     <ClCompile Include="src\data_link\gw2re\Game\Portal\PlContact.cpp" />
     <ClCompile Include="src\data_link\gw2re\Game\Squad\SquadContext.cpp" />
@@ -207,6 +209,7 @@
     <ClCompile Include="src\data_link\data_link_channel_requests.cpp" />
     <ClCompile Include="src\data_link\data_link_channel_votes.cpp" />
     <ClCompile Include="src\data_link\data_link_frames.cpp" />
+    <ClCompile Include="src\data_link\data_link_portraits.cpp" />
     <ClCompile Include="src\data_link\data_link_ready_check.cpp" />
     <ClCompile Include="src\data_link\data_link_social.cpp" />
     <ClCompile Include="src\data_link\data_link_stubs.cpp" />
@@ -222,6 +225,7 @@
     <ClCompile Include="src\forms\select_indicator_type.cpp" />
     <ClCompile Include="src\forms\list_length.cpp" />
     <ClCompile Include="src\forms\list_spacing.cpp" />
+    <ClCompile Include="src\forms\portrait.cpp" />
     <ClCompile Include="src\forms\position.cpp" />
     <ClCompile Include="src\forms\select_layout_type.cpp" />
     <ClCompile Include="src\forms\size.cpp" />

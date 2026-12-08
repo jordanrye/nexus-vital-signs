@@ -1525,6 +1525,27 @@ namespace Addon {
                 form_Threshold(indicator.threshold.percentage, indicator.threshold.stretchToFitHeight, indicator.threshold.line);
             }
         }
+
+        if ("Portrait" == indicator.type)
+        {
+            ImGui::TextDisabled("Trigger");
+            ImGui::Separator();
+            {
+                form_Trigger(indicator.portrait.trigger);
+            }
+
+            ImGui::TextDisabled("Position");
+            ImGui::Separator();
+            {
+                form_Position(indicator.portrait.position);
+            }
+
+            ImGui::TextDisabled("Portrait Properties");
+            ImGui::Separator();
+            {
+                form_PortraitProperties(indicator.portrait.size, indicator.portrait.resolution, indicator.portrait.rounding);
+            }
+        }
     }
 
     void RegisterLayoutEditorViewsDFS(std::vector<TreeNode>& nodes, const std::vector<Indicator_t>& indicators)

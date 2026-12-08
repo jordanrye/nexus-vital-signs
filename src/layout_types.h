@@ -220,6 +220,15 @@ struct ThresholdIndicator_t
     }
 };
 
+struct PortraitIndicator_t
+{
+    Position_t position;
+    Size_t size = { 32, 32 };
+    std::string resolution = "Automatic";
+    int rounding = 0;
+    Trigger_t trigger;
+};
+
 // Forward declare so that Group_t can both be and contain an Indicator_t.
 struct Indicator_t;
 
@@ -246,6 +255,7 @@ struct Indicator_t
     TextIndicator_t text;
     BarIndicator_t bar;
     ThresholdIndicator_t threshold;
+    PortraitIndicator_t portrait;
 
     /* Dynamic identifier. */
     TreeNodeUID id;

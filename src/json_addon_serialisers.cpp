@@ -305,6 +305,18 @@ void dser_ThresholdIndicator_t(json& object, ThresholdIndicator_t& threshold)
     }
 }
 
+void dser_PortraitIndicator_t(json& object, PortraitIndicator_t& portrait)
+{
+    if (!object.is_null())
+    {
+        dser_Position_t(object["position"], portrait.position);
+        dser_Size_t(object["size"], portrait.size);
+        dser_BasicType(object["resolution"], portrait.resolution);
+        dser_BasicType(object["rounding"], portrait.rounding);
+        dser_Trigger_t(object["trigger"], portrait.trigger);
+    }
+}
+
 void dser_Group_t(json& object, Group_t& group)
 {
     if (!object.is_null())
@@ -362,6 +374,9 @@ void dser_Indicator_t(json& object, Indicator_t& indicator)
         }
         else if ("Threshold" == indicator.type) {
             dser_ThresholdIndicator_t(object["threshold"], indicator.threshold);
+        }
+        else if ("Portrait" == indicator.type) {
+            dser_PortraitIndicator_t(object["portrait"], indicator.portrait);
         }
     }
 }
@@ -769,6 +784,17 @@ json ser_ThresholdIndicator_t(const ThresholdIndicator_t& threshold)
     return object;
 }
 
+json ser_PortraitIndicator_t(const PortraitIndicator_t& portrait)
+{
+    json object = json::object();
+    object["position"] = ser_Position_t(portrait.position);
+    object["size"] = ser_Size_t(portrait.size);
+    object["resolution"] = portrait.resolution;
+    object["rounding"] = portrait.rounding;
+    object["trigger"] = ser_Trigger_t(portrait.trigger);
+    return object;
+}
+
 json ser_Group_t(const Group_t& group)
 {
     json object = json::object();
@@ -815,6 +841,9 @@ json ser_Indicator_t(const Indicator_t& indicator)
     }
     else if ("Threshold" == indicator.type) {
         object["threshold"] = ser_ThresholdIndicator_t(indicator.threshold);
+    }
+    else if ("Portrait" == indicator.type) {
+        object["portrait"] = ser_PortraitIndicator_t(indicator.portrait);
     }
 
     return object;

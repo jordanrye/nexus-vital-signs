@@ -12,6 +12,7 @@ void form_SelectIndicatorType(std::string& indicatorType, bool isDisabled)
         "Text",
         "Bar",
         "Threshold",
+        "Portrait",
     };
 
     int option = 0; // Default to "Icon"
@@ -24,6 +25,7 @@ void form_SelectIndicatorType(std::string& indicatorType, bool isDisabled)
     else if (indicatorType == "Text") option = 6;
     else if (indicatorType == "Bar") option = 7;
     else if (indicatorType == "Threshold") option = 8;
+    else if (indicatorType == "Portrait") option = 9;
 
     if (isDisabled) { ImGui::BeginDisabled(); }
     ImGui::Combo("Type##", &option, indicatorTypeOptions, IM_ARRAYSIZE(indicatorTypeOptions));

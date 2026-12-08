@@ -27,6 +27,7 @@ void form_ListLength(std::string& listLength);
 void form_ListSpacing(int& listSpacing);
 void form_Position(Position_t& position);
 void form_Position(std::string& source, Position_t& position);
+void form_PortraitProperties(Size_t& size, std::string& resolution, int& rounding);
 void form_SelectIndicatorType(std::string& indicatorType, bool isDisabled = false);
 void form_SelectLayoutType(std::string& layoutType, bool isDisabled = false);
 void form_SelectLayout(const std::vector<std::string>& layouts, std::string& selectedLayout);
