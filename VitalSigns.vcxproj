@@ -169,6 +169,7 @@
     <ClInclude Include="src\imgui_tree_view.h" />
     <ClInclude Include="src\migration\migration_v1_to_v2.h" />
     <ClInclude Include="src\migration\migration_v2_to_v3.h" />
+    <ClInclude Include="src\migration\migration_v3_to_v4.h" />
     <ClInclude Include="src\mumble\Mumble.h" />
     <ClInclude Include="src\nexus\Nexus.h" />
     <ClInclude Include="src\nlohmann\json.hpp" />
@@ -179,6 +180,7 @@
     <ClInclude Include="src\addon_types.h" />
     <ClInclude Include="src\ui_common.h" />
     <ClInclude Include="src\ui_grid.h" />
+    <ClInclude Include="src\ui_nine_slice.h" />
     <ClInclude Include="src\ui_radial.h" />
     <ClInclude Include="src\ui_widget.h" />
     <ClInclude Include="src\utilities.h" />
@@ -225,6 +227,7 @@
     <ClCompile Include="src\forms\select_indicator_type.cpp" />
     <ClCompile Include="src\forms\list_length.cpp" />
     <ClCompile Include="src\forms\list_spacing.cpp" />
+    <ClCompile Include="src\forms\nine_slice.cpp" />
     <ClCompile Include="src\forms\portrait.cpp" />
     <ClCompile Include="src\forms\position.cpp" />
     <ClCompile Include="src\forms\select_layout_type.cpp" />
@@ -265,10 +268,12 @@
     <ClCompile Include="src\layout_manager.cpp" />
     <ClCompile Include="src\migration\migration_v1_to_v2.cpp" />
     <ClCompile Include="src\migration\migration_v2_to_v3.cpp" />
+    <ClCompile Include="src\migration\migration_v3_to_v4.cpp" />
     <ClCompile Include="src\settings.cpp" />
     <ClCompile Include="src\shared.cpp" />
     <ClCompile Include="src\ui_common.cpp" />
     <ClCompile Include="src\ui_grid.cpp" />
+    <ClCompile Include="src\ui_nine_slice.cpp" />
     <ClCompile Include="src\ui_radial.cpp" />
     <ClCompile Include="src\ui_widget.cpp" />
     <ClCompile Include="src\utilities.cpp" />

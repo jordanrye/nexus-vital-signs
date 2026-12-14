@@ -142,6 +142,11 @@ namespace Settings
                     dser_ImColor(colors["border"], BorderPresets.COLOUR_BORDER);
                 }
 
+                if (!settings["borders"].is_null())
+                {
+                    dser_NineSlice_t(settings["borders"]["nine-slice"], BorderPresets.nineSlice);
+                }
+
                 if (!settings["frame-states"].is_null())
                 {
                     auto& fs = settings["frame-states"];
@@ -350,6 +355,9 @@ namespace Settings
         settings["text"] = ser_TextStyle_t(ConfigText);
         settings["icon-duration"] = ser_IconText_t(ConfigIconDuration);
         settings["icon-stacks"] = ser_IconText_t(ConfigIconStacks);
+
+        settings["borders"] = json::object();
+        settings["borders"]["nine-slice"] = ser_NineSlice_t(BorderPresets.nineSlice);
 
         settings["frame-states"] = json::object();
         settings["frame-states"]["hovered"] = ser_FrameStatePreset_t(FrameStatePresets.hovered);

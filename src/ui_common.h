@@ -21,6 +21,7 @@ namespace UI {
     /* The icon's texture from its "File", "URL" or "Game" source. Empty
      * until it has loaded, valid for the current frame only. */
     Texture GetOrCreateTexture(const Icon_t& icon);
+    Texture GetOrCreateTexture(const File_t& file);
     Texture* GetOrCreateTextureFromResource(const char* identifier, unsigned resourceId);
 
     /**

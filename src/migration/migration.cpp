@@ -1,6 +1,7 @@
 #include "migration.h"
 #include "migration_v1_to_v2.h"
 #include "migration_v2_to_v3.h"
+#include "migration_v3_to_v4.h"
 #include "../shared.h"
 
 namespace Migration
@@ -50,6 +51,7 @@ namespace Migration
             
             if (version < 2) { MigrateLayoutV1ToV2(config); }
             if (version < 3) { MigrateLayoutV2ToV3(config); }
+            if (version < 4) { MigrateLayoutV3ToV4(config); }
 
             config["schemaVersion"] = SCHEMA_VERSION;
 

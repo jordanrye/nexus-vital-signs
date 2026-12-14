@@ -9,6 +9,7 @@
 #include "addon.h"
 #include "shared.h"
 #include "ui_common.h"
+#include "ui_nine_slice.h"
 #include "utilities.h"
 
 inline ImVec4 _ImVec4(float p)
@@ -1498,23 +1499,38 @@ namespace UI::Grid {
 
         CalcGridDimensions(context.index, gridLayout, gridDrawProperties.rows, gridDrawProperties.columns);
 
+        /* The frame border image (see the item loop) */
+        const PlayerFrameProperties_t& playerFrames = context.layoutConfig->layout.grid.playerFrames;
+        const NineSlice_t& frameNineSlice = (playerFrames.borderSource == "Custom border") ? playerFrames.border : context.borderPresets.nineSlice;
+
+        /**
+         * A positive outset moves each frame in from the edge of its cell, and
+         * the image is drawn that far outside the frame, so that it keeps the
+         * cell's width and height. The frame is moved in while the image loads
+         * too, so that it does not move once the image appears.
+         */
+        const bool hasFrameNineSlice = !frameNineSlice.file.path.empty();
+        const int frameInset = hasFrameNineSlice ? ImMax(0, frameNineSlice.outset) : 0;
+
         /* Frame properties */
+        const int frameItemBorder = context.layoutConfig->layout.itemBorder + frameInset;
         CellDrawProperties_t frameDrawProperties;
         frameDrawProperties.size = ImVec2(
-            max(1.0f, static_cast<float>(context.layoutConfig->layout.grid.cellWidth - (2 * context.layoutConfig->layout.itemBorder))), 
-            max(1.0f, static_cast<float>(context.layoutConfig->layout.grid.cellHeight - (2 * context.layoutConfig->layout.itemBorder))));
-        frameDrawProperties.padding = _ImVec4(static_cast<float>(context.layoutConfig->layout.itemBorder));
-        frameDrawProperties.spacing = ImVec2(static_cast<float>(context.layoutConfig->layout.grid.spacingHorizontal + context.layoutConfig->layout.itemBorder),
-                                             static_cast<float>(context.layoutConfig->layout.grid.spacingVertical + context.layoutConfig->layout.itemBorder));
+            max(1.0f, static_cast<float>(context.layoutConfig->layout.grid.cellWidth - (2 * frameItemBorder))),
+            max(1.0f, static_cast<float>(context.layoutConfig->layout.grid.cellHeight - (2 * frameItemBorder))));
+        frameDrawProperties.padding = _ImVec4(static_cast<float>(frameItemBorder));
+        frameDrawProperties.spacing = ImVec2(static_cast<float>(context.layoutConfig->layout.grid.spacingHorizontal + frameItemBorder),
+                                             static_cast<float>(context.layoutConfig->layout.grid.spacingVertical + frameItemBorder));
         frameDrawProperties.rounding = ImMax(context.layoutConfig->layout.grid.cellRounding, context.layoutConfig->layout.grid.cellRounding - context.layoutConfig->layout.itemBorder);
 
         /* Frame border properties */
         CellDrawProperties_t borderDrawProperties;
         borderDrawProperties.size = ImVec2(
-            static_cast<float>(context.layoutConfig->layout.grid.cellWidth), 
-            static_cast<float>(context.layoutConfig->layout.grid.cellHeight));
-        borderDrawProperties.padding = _ImVec4(0.f);
-        borderDrawProperties.spacing = ImVec2(static_cast<float>(context.layoutConfig->layout.grid.spacingHorizontal), static_cast<float>(context.layoutConfig->layout.grid.spacingVertical));
+            max(1.0f, static_cast<float>(context.layoutConfig->layout.grid.cellWidth - (2 * frameInset))),
+            max(1.0f, static_cast<float>(context.layoutConfig->layout.grid.cellHeight - (2 * frameInset))));
+        borderDrawProperties.padding = _ImVec4(static_cast<float>(frameInset));
+        borderDrawProperties.spacing = ImVec2(static_cast<float>(context.layoutConfig->layout.grid.spacingHorizontal + frameInset),
+                                              static_cast<float>(context.layoutConfig->layout.grid.spacingVertical + frameInset));
         borderDrawProperties.rounding = context.layoutConfig->layout.grid.cellRounding;
 
         /**
@@ -1612,7 +1628,13 @@ namespace UI::Grid {
             
             ImVec2 grid_p_min(ImMin(firstCellProps.position.x, lastCellProps.position.x), ImMin(firstCellProps.position.y, lastCellProps.position.y));
             ImVec2 grid_p_max(ImMax(firstCellProps.position.x + firstCellProps.width, lastCellProps.position.x + lastCellProps.width), ImMax(firstCellProps.position.y + firstCellProps.height, lastCellProps.position.y + lastCellProps.height));
-            
+
+            /* Out to the edge of the cells, where the border image is drawn. */
+            grid_p_min.x -= frameInset;
+            grid_p_min.y -= frameInset;
+            grid_p_max.x += frameInset;
+            grid_p_max.y += frameInset;
+
             ImVec2 p_min = grid_p_min;
             ImVec2 p_max = grid_p_max;
             p_min.x -= (context.layoutConfig->layout.grid.spacingHorizontal / 2.f);
@@ -1836,6 +1858,10 @@ namespace UI::Grid {
 
         ImDrawListSplitter splitter;
         splitter.Split(drawList, 2);
+
+        /* The frame border image, drawn in place of the layout's solid border once it has loaded. */
+        const Texture frameNineSliceTexture = UI::GetOrCreateTexture(frameNineSlice.file);
+        const bool isFrameNineSliceLoaded = (nullptr != frameNineSliceTexture.Resource) && (frameNineSliceTexture.Width > 0U) && (frameNineSliceTexture.Height > 0U);
 
         /* Draw items */
         for (int i = 0; i < context.index; i++)
@@ -2164,6 +2190,11 @@ namespace UI::Grid {
                         DrawBorder(drawList, borderProps, activeBorder->color, borderThickness);
                     }
                 }
+                else if (isFrameNineSliceLoaded)
+                {
+                    /* The image is drawn over the fills, below. The layout's Border size is the space kept for it. */
+                    borderThickness = (float)ImMax(0, context.layoutConfig->layout.itemBorder);
+                }
                 else if (context.layoutConfig->layout.itemBorder >= 1)
                 {
                     borderThickness = (float)context.layoutConfig->layout.itemBorder;
@@ -2318,6 +2349,14 @@ namespace UI::Grid {
                     }
                 }
 
+                /* Border image: over the fills and glows, so it can overlap them, but below the indicators. */
+                if (!activeBorder && isFrameNineSliceLoaded)
+                {
+                    const ImVec2 border_p_min(borderProps.position.x, borderProps.position.y);
+                    const ImVec2 border_p_max(borderProps.position.x + borderProps.width, borderProps.position.y + borderProps.height);
+                    UI::DrawNineSliceBorder(drawList, border_p_min, border_p_max, frameNineSlice, frameNineSliceTexture);
+                }
+
                 /* Indicators */
                 for (const auto& pair : drawables)
                 {
@@ -2373,8 +2412,10 @@ namespace UI::Grid {
 
             ImDrawList* fgDrawList = ImGui::GetForegroundDrawList();
 
-            ImVec2 border_min = ImVec2(ImMin(firstCell.position.x, lastCell.position.x) - 2.0f, ImMin(firstCell.position.y, lastCell.position.y) - 2.0f);
-            ImVec2 border_max = ImVec2(ImMax(firstCell.position.x + firstCell.width, lastCell.position.x + lastCell.width) + 2.0f, ImMax(firstCell.position.y + firstCell.height, lastCell.position.y + lastCell.height) + 2.0f);
+            /* Out past the border image, which is drawn `frameInset` outside the frames. */
+            const float outlineMargin = 2.0f + static_cast<float>(frameInset);
+            ImVec2 border_min = ImVec2(ImMin(firstCell.position.x, lastCell.position.x) - outlineMargin, ImMin(firstCell.position.y, lastCell.position.y) - outlineMargin);
+            ImVec2 border_max = ImVec2(ImMax(firstCell.position.x + firstCell.width, lastCell.position.x + lastCell.width) + outlineMargin, ImMax(firstCell.position.y + firstCell.height, lastCell.position.y + lastCell.height) + outlineMargin);
 
             // Move Grip
             if (allowMove)

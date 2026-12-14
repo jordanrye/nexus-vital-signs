@@ -2,6 +2,19 @@
 
 #include "ui_common.h"
 
+/* Shows the path of a "File" or "URL" source. Unknown sources are shown as "File", as they are drawn. */
+static void form_TexturePath(File_t& file)
+{
+    if (file.source == "URL")
+    {
+        ImGui::InputText("Filepath##TexFile", &file.path);
+    }
+    else
+    {
+        ImGui::ButtonFile("Filepath", file.path, IconsDir.string(), GameDir.string());
+    }
+}
+
 void form_Texture(Icon_t& icon)
 {
     static const char* textureSourceOptions[] {
@@ -10,20 +23,22 @@ void form_Texture(Icon_t& icon)
         "Game",
     };
 
+    File_t& file = icon.file;
+
     const bool hasGameIcon = UI::HasGameIcon(icon.trigger);
 
     /* The trigger is set above the texture, so a change to one without a game
      * icon falls back to "File" before the source is shown. */
-    if ((icon.source == "Game") && !hasGameIcon)
+    if ((file.source == "Game") && !hasGameIcon)
     {
-        icon.source = "File";
-        icon.path = "";
+        file.source = "File";
+        file.path = "";
     }
 
     /* Unknown sources are shown as "File", as they are drawn. */
     std::string currentSource = "File";
-    if (icon.source == "URL") currentSource = "URL";
-    else if (icon.source == "Game") currentSource = "Game";
+    if (file.source == "URL") currentSource = "URL";
+    else if (file.source == "Game") currentSource = "Game";
 
     // Source
     if (ImGui::BeginCombo("Source##Tex", currentSource.c_str()))
@@ -36,8 +51,8 @@ void form_Texture(Icon_t& icon)
 
             if (ImGui::Selectable(option, isSelected, flags) && !isSelected)
             {
-                icon.source = option;
-                icon.path = "";
+                file.source = option;
+                file.path = "";
             }
 
             if (isUnavailable && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
@@ -58,12 +73,43 @@ void form_Texture(Icon_t& icon)
     {
         /* The game icon is found from the trigger. There is no path. */
     }
-    else if (currentSource == "URL")
-    {
-        ImGui::InputText("Filepath##TexFile", &icon.path);
-    }
     else
     {
-        ImGui::ButtonFile("Filepath", icon.path, IconsDir.string(), GameDir.string());
+        form_TexturePath(file);
     }
+}
+
+void form_Texture(File_t& file)
+{
+    static const char* textureSourceOptions[] {
+        "File",
+        "URL",
+    };
+
+    /* Unknown sources are shown as "File", as they are drawn. */
+    const std::string currentSource = (file.source == "URL") ? "URL" : "File";
+
+    // Source
+    if (ImGui::BeginCombo("Source##Tex", currentSource.c_str()))
+    {
+        for (const char* option : textureSourceOptions)
+        {
+            const bool isSelected = (currentSource == option);
+
+            if (ImGui::Selectable(option, isSelected) && !isSelected)
+            {
+                file.source = option;
+                file.path = "";
+            }
+
+            if (isSelected)
+            {
+                ImGui::SetItemDefaultFocus();
+            }
+        }
+        ImGui::EndCombo();
+    }
+
+    // Path
+    form_TexturePath(file);
 }

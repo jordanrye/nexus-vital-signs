@@ -241,10 +241,10 @@ namespace UI {
 
     Texture GetOrCreateTexture(const Icon_t& icon)
     {
-        Texture texture{};
-
-        if (icon.source == "Game")
+        if (icon.file.source == "Game")
         {
+            Texture texture{};
+
             /* The game's icon is resolved every frame, it may move to another device texture */
             if ((nullptr != VitalsData) && HasGameIcon(icon.trigger))
             {
@@ -254,30 +254,37 @@ namespace UI {
             return texture;
         }
 
-        if (!APIDefs || icon.path.empty())
+        return GetOrCreateTexture(icon.file);
+    }
+
+    Texture GetOrCreateTexture(const File_t& file)
+    {
+        Texture texture{};
+
+        if (!APIDefs || file.path.empty())
         {
             return texture;
         }
 
-        Texture* nexusTexture = APIDefs->Textures.Get(icon.path.c_str());
+        Texture* nexusTexture = APIDefs->Textures.Get(file.path.c_str());
 
         // Create the Texture if it does not exist.
         if (nexusTexture == nullptr)
         {
-            if (icon.source == "File")
+            if (file.source == "File")
             {
-                if (std::filesystem::path(icon.path).is_relative())
+                if (std::filesystem::path(file.path).is_relative())
                 {
-                    nexusTexture = APIDefs->Textures.GetOrCreateFromFile(icon.path.c_str(), (GameDir / icon.path).string().c_str());
+                    nexusTexture = APIDefs->Textures.GetOrCreateFromFile(file.path.c_str(), (GameDir / file.path).string().c_str());
                 }
                 else
                 {
-                    nexusTexture = APIDefs->Textures.GetOrCreateFromFile(icon.path.c_str(), icon.path.c_str());
+                    nexusTexture = APIDefs->Textures.GetOrCreateFromFile(file.path.c_str(), file.path.c_str());
                 }
             }
-            else if (icon.source == "URL")
+            else if (file.source == "URL")
             {
-                std::string url = icon.path;
+                std::string url = file.path;
                 std::string scheme = url_utils::getScheme(url);
                 std::string domain = url_utils::getDomain(url);
                 std::string path = url_utils::getPath(url);

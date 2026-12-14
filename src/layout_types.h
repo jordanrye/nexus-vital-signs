@@ -51,10 +51,15 @@ struct Trigger_t
     float thresholdMax = 0.0f;
 };
 
+struct File_t
+{
+    std::string source = "File";
+    std::string path;
+};
+
 struct Icon_t
 {
-    std::string source = "File"; /** TODO: Create File_t for (source, path) pairs. */
-    std::string path;
+    File_t file;
     Trigger_t trigger;
 
     /* Dynamic identifier. */
@@ -135,6 +140,18 @@ struct Bracket_t
     ImColor shadowColor = ImColor(0, 0, 0, 255);
     bool outline = false;
     ImColor outlineColor = ImColor(0, 0, 0, 255);
+};
+
+struct NineSlice_t
+{
+    File_t file;
+    int sliceTop = 8;
+    int sliceRight = 8;
+    int sliceBottom = 8;
+    int sliceLeft = 8;
+    float scale = 1.0f;
+    std::string edgeMode = "Stretch";
+    int outset = 0;
 };
 
 struct BorderIndicator_t
@@ -264,6 +281,9 @@ struct Indicator_t
 struct PlayerFrameProperties_t
 {
     std::string shroudMode = "Default";
+
+    std::string borderSource = "Default border";
+    NineSlice_t border;
 };
 
 struct SubgroupHeaderProperties_t

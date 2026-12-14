@@ -25,6 +25,7 @@ void form_IconTextTriggerDuration(IconTextTrigger_t& trigger, bool showSource = 
 void form_IconTextTriggerStacks(IconTextTrigger_t& trigger, bool showSource = true);
 void form_ListLength(std::string& listLength);
 void form_ListSpacing(int& listSpacing);
+void form_NineSlice(NineSlice_t& nineSlice);
 void form_Position(Position_t& position);
 void form_Position(std::string& source, Position_t& position);
 void form_PortraitProperties(Size_t& size, std::string& resolution, int& rounding);
@@ -38,6 +39,7 @@ void form_StyleSizesPreset(StylePreset_t& style);
 void form_TextDataSource(std::string& textType, std::string& textCustom);
 void form_TextLimit(std::string& limitType, float& limitValue);
 void form_Texture(Icon_t& icon);
+void form_Texture(File_t& file);
 void form_Threshold(float& percentage, bool& stretchToFitHeight, Line_t& line);
 void form_Trigger(Trigger_t& trigger);
 void form_Visibility(std::string& visibility);

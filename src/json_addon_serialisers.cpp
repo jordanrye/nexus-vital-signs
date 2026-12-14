@@ -80,12 +80,20 @@ void dser_Trigger_t(json& object, Trigger_t& trigger)
     }
 }
 
+void dser_File_t(json& object, File_t& file)
+{
+    if (!object.is_null())
+    {
+        dser_BasicType(object["source"], file.source);
+        dser_BasicType(object["path"], file.path);
+    }
+}
+
 void dser_Icon_t(json& object, Icon_t& icon)
 {
     if (!object.is_null())
     {
-        dser_BasicType(object["source"], icon.source);
-        dser_BasicType(object["path"], icon.path);
+        dser_File_t(object["file"], icon.file);
         dser_Trigger_t(object["trigger"], icon.trigger);
 
         /** TODO: Is this needed, or can the UID be moved to IconSingle/IconList? */
@@ -213,6 +221,21 @@ void dser_IconList_t(json& object, IconList_t& iconList)
                 }
             }
         }
+    }
+}
+
+void dser_NineSlice_t(json& object, NineSlice_t& nineSlice)
+{
+    if (!object.is_null())
+    {
+        dser_File_t(object["file"], nineSlice.file);
+        dser_BasicType(object["slice-top"], nineSlice.sliceTop);
+        dser_BasicType(object["slice-right"], nineSlice.sliceRight);
+        dser_BasicType(object["slice-bottom"], nineSlice.sliceBottom);
+        dser_BasicType(object["slice-left"], nineSlice.sliceLeft);
+        dser_BasicType(object["scale"], nineSlice.scale);
+        dser_BasicType(object["edge-mode"], nineSlice.edgeMode);
+        dser_BasicType(object["outset"], nineSlice.outset);
     }
 }
 
@@ -434,6 +457,8 @@ void dser_PlayerFrameProperties_t(json& object, PlayerFrameProperties_t& propert
     if (!object.is_null())
     {
         dser_BasicType(object["shroud-mode"], properties.shroudMode);
+        dser_BasicType(object["border-type"], properties.borderSource);
+        dser_NineSlice_t(object["border"], properties.border);
     }
 }
 
@@ -583,11 +608,18 @@ json ser_Trigger_t(const Trigger_t& trigger)
     return object;
 }
 
+json ser_File_t(const File_t& file)
+{
+    json object = json::object();
+    object["source"] = file.source;
+    object["path"] = file.path;
+    return object;
+}
+
 json ser_Icon_t(const Icon_t& icon)
 {
     json object = json::object();
-    object["source"] = icon.source;
-    object["path"] = icon.path;
+    object["file"] = ser_File_t(icon.file);
     object["trigger"] = ser_Trigger_t(icon.trigger);
     return object;
 }
@@ -698,6 +730,20 @@ json ser_IconList_t(const IconList_t& iconList)
         object["list"].push_back(ser_Icon_t(icon));
     }
 
+    return object;
+}
+
+json ser_NineSlice_t(const NineSlice_t& nineSlice)
+{
+    json object = json::object();
+    object["file"] = ser_File_t(nineSlice.file);
+    object["slice-top"] = nineSlice.sliceTop;
+    object["slice-right"] = nineSlice.sliceRight;
+    object["slice-bottom"] = nineSlice.sliceBottom;
+    object["slice-left"] = nineSlice.sliceLeft;
+    object["scale"] = nineSlice.scale;
+    object["edge-mode"] = nineSlice.edgeMode;
+    object["outset"] = nineSlice.outset;
     return object;
 }
 
@@ -899,6 +945,8 @@ json ser_PlayerFrameProperties_t(const PlayerFrameProperties_t& properties)
 {
     json object = json::object();
     object["shroud-mode"] = properties.shroudMode;
+    object["border-type"] = properties.borderSource;
+    object["border"] = ser_NineSlice_t(properties.border);
     return object;
 }
 

@@ -823,6 +823,33 @@ namespace Addon {
                             "to the Health Bar.");
                     }
                     ImGui::EndGroupPanel();
+
+                    ImGui::BeginGroupPanel("Border", ImVec2(ImGui::GetContentRegionMax().x, 0.f));
+                    {
+                        static const char* borderOptions[] = {
+                            "Default border",
+                            "Custom border"
+                        };
+
+                        int bOpt = (layout.grid.playerFrames.borderSource == "Custom border") ? 1 : 0;
+                        if (ImGui::Combo("Source##GRID_FRAME_BORDER_SOURCE", &bOpt, borderOptions, IM_ARRAYSIZE(borderOptions)))
+                        {
+                            layout.grid.playerFrames.borderSource = borderOptions[bOpt];
+                        }
+
+                        ImGui::SameLine();
+                        ImGui::TextDisabled("(?)");
+                        ImGui::TooltipGeneric(
+                            "The \"Border\" frame property is the space\n" \
+                            "reserved for the border inside the frame.\n" \
+                            "Set it to 0 to draw the image over the frame.");
+
+                        if (layout.grid.playerFrames.borderSource == "Custom border")
+                        {
+                            form_NineSlice(layout.grid.playerFrames.border);
+                        }
+                    }
+                    ImGui::EndGroupPanel();
                 }
 
                 if (ImGui::CollapsingHeader("Subgroup Headers"))
@@ -1798,6 +1825,10 @@ namespace Addon {
                 ImGui::ColorEdit4("Selected", &(BorderPresets.COLOUR_BORDER_SELECTED.Value.x), ImGuiColorEditFlags_AlphaPreviewHalf);
                 ImGui::ColorEdit4("Self", &(BorderPresets.COLOUR_BORDER_SELF.Value.x), ImGuiColorEditFlags_AlphaPreviewHalf);
                 ImGui::EndDisabled();
+
+                ImGui::TextDisabled("Advanced Border");
+                ImGui::Separator();
+                form_NineSlice(BorderPresets.nineSlice);
             }
             ImGui::PopID();
         });

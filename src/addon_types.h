@@ -142,6 +142,9 @@ struct BorderPresets_t
     ImColor COLOUR_BORDER_HOVERED = ImColor(255, 255, 255);
     ImColor COLOUR_BORDER_SELECTED = ImColor(34, 153, 238);
     ImColor COLOUR_BORDER_SELF = ImColor(255, 255, 255);
+
+    /* Drawn in place of the solid `COLOUR_BORDER` once its image has loaded. */
+    NineSlice_t nineSlice;
 };
 
 struct FrameStatePreset_t
