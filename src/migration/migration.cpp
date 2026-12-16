@@ -78,6 +78,7 @@ namespace Migration
             APIDefs->Log(ELogLevel_INFO, "VitalSigns", message.c_str());
             
             if (version < 2) { MigratePresetV1ToV2(config); }
+            if (version < 4) { MigratePresetV3ToV4(config); }
         }
 
         return true;

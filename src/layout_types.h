@@ -282,7 +282,7 @@ struct PlayerFrameProperties_t
 {
     std::string shroudMode = "Default";
 
-    std::string borderSource = "Default border";
+    std::string borderStyle = "Simple";
     NineSlice_t border;
 };
 

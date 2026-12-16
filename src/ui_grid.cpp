@@ -160,6 +160,17 @@ namespace UI::Grid {
         drawList->AddRect(p_min, p_max, colour, rounding, properties.roundingCorners, thickness);
     }
 
+    /* The border colour for a frame's states. Each state overrides the ones before it. */
+    ImColor GetBorderColour(const BorderColours_t& colours, bool isHovered, bool isSelected, bool isCommander, bool isSelf)
+    {
+        ImColor colour = colours.base;
+        if (isHovered) colour = colours.hovered;
+        if (isSelected) colour = colours.selected;
+        if (isCommander) colour = colours.commander;
+        if (isSelf) colour = colours.self;
+        return colour;
+    }
+
     void DrawIconText(ImDrawList* const drawList, const ImVec2& iconPosition, const ImVec2& iconSize, const char* text, const IconText_t& config, const IconText_t& globalConfig)
     {
         std::string fontFilePath = ""; // Nexus font
@@ -1499,21 +1510,24 @@ namespace UI::Grid {
 
         CalcGridDimensions(context.index, gridLayout, gridDrawProperties.rows, gridDrawProperties.columns);
 
-        /* The frame border image (see the item loop) */
+        /* The frame border (see the item loop) */
         const PlayerFrameProperties_t& playerFrames = context.layoutConfig->layout.grid.playerFrames;
-        const NineSlice_t& frameNineSlice = (playerFrames.borderSource == "Custom border") ? playerFrames.border : context.borderPresets.nineSlice;
+        const bool isFrameBorderTextured = (playerFrames.borderStyle == "Textured");
+        const NineSlice_t& frameNineSlice = playerFrames.border;
+        const BorderColours_t& frameBorderColours = isFrameBorderTextured ? context.borderPresets.textured : context.borderPresets.simple;
 
         /**
-         * A positive outset moves each frame in from the edge of its cell, and
-         * the image is drawn that far outside the frame, so that it keeps the
-         * cell's width and height. The frame is moved in while the image loads
-         * too, so that it does not move once the image appears.
+         * A textured border does not keep space inside the frame. Instead, an
+         * outset value moves each frame inward from the edge of its cell and
+         * the image is drawn that far outside of the frame. This ensures that
+         * the cell's maintains its' width and height. Both depend only on the 
+         * style, not on whether the image has loaded.
          */
-        const bool hasFrameNineSlice = !frameNineSlice.file.path.empty();
-        const int frameInset = hasFrameNineSlice ? ImMax(0, frameNineSlice.outset) : 0;
+        const int frameBorder = isFrameBorderTextured ? 0 : context.layoutConfig->layout.itemBorder;
+        const int frameInset = isFrameBorderTextured ? ImMax(0, frameNineSlice.outset) : 0;
 
         /* Frame properties */
-        const int frameItemBorder = context.layoutConfig->layout.itemBorder + frameInset;
+        const int frameItemBorder = frameBorder + frameInset;
         CellDrawProperties_t frameDrawProperties;
         frameDrawProperties.size = ImVec2(
             max(1.0f, static_cast<float>(context.layoutConfig->layout.grid.cellWidth - (2 * frameItemBorder))),
@@ -1521,7 +1535,7 @@ namespace UI::Grid {
         frameDrawProperties.padding = _ImVec4(static_cast<float>(frameItemBorder));
         frameDrawProperties.spacing = ImVec2(static_cast<float>(context.layoutConfig->layout.grid.spacingHorizontal + frameItemBorder),
                                              static_cast<float>(context.layoutConfig->layout.grid.spacingVertical + frameItemBorder));
-        frameDrawProperties.rounding = ImMax(context.layoutConfig->layout.grid.cellRounding, context.layoutConfig->layout.grid.cellRounding - context.layoutConfig->layout.itemBorder);
+        frameDrawProperties.rounding = ImMax(context.layoutConfig->layout.grid.cellRounding, context.layoutConfig->layout.grid.cellRounding - frameBorder);
 
         /* Frame border properties */
         CellDrawProperties_t borderDrawProperties;
@@ -1860,8 +1874,7 @@ namespace UI::Grid {
         splitter.Split(drawList, 2);
 
         /* The frame border image, drawn in place of the layout's solid border once it has loaded. */
-        const Texture frameNineSliceTexture = UI::GetOrCreateTexture(frameNineSlice.file);
-        const bool isFrameNineSliceLoaded = (nullptr != frameNineSliceTexture.Resource) && (frameNineSliceTexture.Width > 0U) && (frameNineSliceTexture.Height > 0U);
+        const Texture frameNineSliceTexture = isFrameBorderTextured ? UI::GetOrCreateTexture(frameNineSlice.file) : Texture{};
 
         /* Draw items */
         for (int i = 0; i < context.index; i++)
@@ -2130,7 +2143,7 @@ namespace UI::Grid {
                 ImColor healthColour = GetHealthColour(context.colourPresets, context.layoutConfig->colors, effectiveHealthType, effectiveHealthRatio, userData.Profession, userData.PrimaryRole);
                 const ImColor barrierColour = GetBarrierColour(context.colourPresets, context.layoutConfig->colors);
                 const Indicator_t* borderStyle = nullptr;
-    
+
                 /* Process indicators (returns a list of drawable items) */
                 ProcessIndicatorsDFS(context.layoutConfig->indicators, userData, false, false, &healthColour, &borderStyle, drawables);
                 if ((context.layoutConfig->previewNodeId != TreeNodeUID::NONE) && (context.layoutConfig->previewNodeId == context.layoutConfig->id))
@@ -2138,11 +2151,9 @@ namespace UI::Grid {
                     /* Preview mode */
                     ProcessIndicatorsDFS(context.layoutConfig->indicators, userData, false, true, &healthColour, &borderStyle, drawables);
                 }
-
+                
                 // Evaluate Frame State Presets for current cell
                 std::vector<FrameStatePreset_t*> activePresets;
-                if (userData.SquadRole == VitalSignsDataLink::ESquadRole::Commander) activePresets.push_back(&FrameStatePresets.commander);
-                if (VitalsData && userData.UserId == VitalsData->getClientId()) activePresets.push_back(&FrameStatePresets.self);
                 if (isHovered) activePresets.push_back(&FrameStatePresets.hovered);
                 if (userData.IsSelected) activePresets.push_back(&FrameStatePresets.selected);
 
@@ -2150,15 +2161,19 @@ namespace UI::Grid {
                 DrawProperties_t borderProps = CalcDrawProperties(borderDrawProperties.size.x, borderDrawProperties.size.y, borderDrawProperties, ImDrawCornerFlags_All, gridDrawProperties, i);
                 float borderThickness = 0.0f;
                 
-                const BorderIndicator_t* activeBorder = nullptr;
-                for (auto preset : activePresets)
-                {
-                    if (preset->borderOverride) activeBorder = &preset->border;
-                }
+                /* Border colour */
+                const bool isCommander = (userData.SquadRole == VitalSignsDataLink::ESquadRole::Commander);
+                const bool isSelf = (VitalsData && userData.UserId == VitalsData->getClientId());
+                ImColor borderColour = GetBorderColour(frameBorderColours, isHovered, userData.IsSelected, isCommander, isSelf);
+                ImColor simpleBorderColour = GetBorderColour(context.borderPresets.simple, isHovered, userData.IsSelected, isCommander, isSelf);
 
+                /* A solid border is as wide as the layout's Border, unless a Border indicator sets its own width. */
+                int solidBorderWidth = frameBorder;
                 if (borderStyle)
                 {
-                    activeBorder = &borderStyle->border;
+                    borderColour = borderStyle->border.color;
+                    simpleBorderColour = borderStyle->border.color;
+                    solidBorderWidth = borderStyle->border.thickness;
                 }
 
                 // Channel 0: Outer Glows (rendered underneath the cell background)
@@ -2182,23 +2197,11 @@ namespace UI::Grid {
                 // Channel 1: Cell Content
                 splitter.SetCurrentChannel(drawList, 1);
 
-                if (activeBorder)
+                /* A textured border is drawn over the fills, below. */
+                if (!isFrameBorderTextured && (solidBorderWidth >= 1))
                 {
-                    if (activeBorder->thickness >= 1)
-                    {
-                        borderThickness = (float)activeBorder->thickness;
-                        DrawBorder(drawList, borderProps, activeBorder->color, borderThickness);
-                    }
-                }
-                else if (isFrameNineSliceLoaded)
-                {
-                    /* The image is drawn over the fills, below. The layout's Border size is the space kept for it. */
-                    borderThickness = (float)ImMax(0, context.layoutConfig->layout.itemBorder);
-                }
-                else if (context.layoutConfig->layout.itemBorder >= 1)
-                {
-                    borderThickness = (float)context.layoutConfig->layout.itemBorder;
-                    DrawBorder(drawList, borderProps, context.borderPresets.COLOUR_BORDER, borderThickness);
+                    borderThickness = (float)solidBorderWidth;
+                    DrawBorder(drawList, borderProps, borderColour, borderThickness);
                 }
     
                 /* Content properties */
@@ -2350,11 +2353,15 @@ namespace UI::Grid {
                 }
 
                 /* Border image: over the fills and glows, so it can overlap them, but below the indicators. */
-                if (!activeBorder && isFrameNineSliceLoaded)
+                if (isFrameBorderTextured)
                 {
                     const ImVec2 border_p_min(borderProps.position.x, borderProps.position.y);
                     const ImVec2 border_p_max(borderProps.position.x + borderProps.width, borderProps.position.y + borderProps.height);
-                    UI::DrawNineSliceBorder(drawList, border_p_min, border_p_max, frameNineSlice, frameNineSliceTexture);
+                    if (!UI::DrawNineSliceBorder(drawList, border_p_min, border_p_max, frameNineSlice, frameNineSliceTexture, borderColour))
+                    {
+                        /* Until the image loads, or if there is none: a 1px line, over the fills so that the frame does not move. */
+                        DrawBorder(drawList, borderProps, simpleBorderColour, 1.0f);
+                    }
                 }
 
                 /* Indicators */

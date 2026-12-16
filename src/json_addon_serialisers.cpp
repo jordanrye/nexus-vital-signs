@@ -404,12 +404,22 @@ void dser_Indicator_t(json& object, Indicator_t& indicator)
     }
 }
 
+void dser_BorderColours_t(json& object, BorderColours_t& colours)
+{
+    if (!object.is_null())
+    {
+        dser_ImColor(object["default"], colours.base);
+        dser_ImColor(object["hovered"], colours.hovered);
+        dser_ImColor(object["selected"], colours.selected);
+        dser_ImColor(object["self"], colours.self);
+        dser_ImColor(object["commander"], colours.commander);
+    }
+}
+
 void dser_FrameStatePreset_t(json& object, FrameStatePreset_t& preset)
 {
     if (!object.is_null())
     {
-        dser_BasicType(object["border-override"], preset.borderOverride);
-        dser_BorderIndicator_t(object["border"], preset.border);
         dser_BasicType(object["overlay-enabled"], preset.overlayEnabled);
         dser_ImColor(object["overlay-color"], preset.overlayColor);
         dser_BasicType(object["glow-enabled"], preset.glowEnabled);
@@ -457,7 +467,7 @@ void dser_PlayerFrameProperties_t(json& object, PlayerFrameProperties_t& propert
     if (!object.is_null())
     {
         dser_BasicType(object["shroud-mode"], properties.shroudMode);
-        dser_BasicType(object["border-type"], properties.borderSource);
+        dser_BasicType(object["border-style"], properties.borderStyle);
         dser_NineSlice_t(object["border"], properties.border);
     }
 }
@@ -895,11 +905,20 @@ json ser_Indicator_t(const Indicator_t& indicator)
     return object;
 }
 
+json ser_BorderColours_t(const BorderColours_t& colours)
+{
+    json object = json::object();
+    object["default"] = ser_ImColor(colours.base);
+    object["hovered"] = ser_ImColor(colours.hovered);
+    object["selected"] = ser_ImColor(colours.selected);
+    object["self"] = ser_ImColor(colours.self);
+    object["commander"] = ser_ImColor(colours.commander);
+    return object;
+}
+
 json ser_FrameStatePreset_t(const FrameStatePreset_t& preset)
 {
     json object = json::object();
-    object["border-override"] = preset.borderOverride;
-    object["border"] = ser_BorderIndicator_t(preset.border);
     object["overlay-enabled"] = preset.overlayEnabled;
     object["overlay-color"] = ser_ImColor(preset.overlayColor);
     object["glow-enabled"] = preset.glowEnabled;
@@ -945,7 +964,7 @@ json ser_PlayerFrameProperties_t(const PlayerFrameProperties_t& properties)
 {
     json object = json::object();
     object["shroud-mode"] = properties.shroudMode;
-    object["border-type"] = properties.borderSource;
+    object["border-style"] = properties.borderStyle;
     object["border"] = ser_NineSlice_t(properties.border);
     return object;
 }

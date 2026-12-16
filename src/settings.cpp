@@ -137,14 +137,12 @@ namespace Settings
                     dser_ImColor(colors["role-health-shroud-specter"], ColourPresets.COLOUR_ROLE_SHROUD_SPECTER);
                     dser_ImColor(colors["role-barrier"], ColourPresets.COLOUR_ROLE_BARRIER);
                     dser_ImColor(colors["role-hovered"], ColourPresets.COLOUR_ROLE_HOVERED);
-
-                    /** TODO: Move into separate `Border` config. */
-                    dser_ImColor(colors["border"], BorderPresets.COLOUR_BORDER);
                 }
 
                 if (!settings["borders"].is_null())
                 {
-                    dser_NineSlice_t(settings["borders"]["nine-slice"], BorderPresets.nineSlice);
+                    dser_BorderColours_t(settings["borders"]["simple"], BorderPresets.simple);
+                    dser_BorderColours_t(settings["borders"]["textured"], BorderPresets.textured);
                 }
 
                 if (!settings["frame-states"].is_null())
@@ -152,8 +150,6 @@ namespace Settings
                     auto& fs = settings["frame-states"];
                     dser_FrameStatePreset_t(fs["hovered"], FrameStatePresets.hovered);
                     dser_FrameStatePreset_t(fs["selected"], FrameStatePresets.selected);
-                    dser_FrameStatePreset_t(fs["self"], FrameStatePresets.self);
-                    dser_FrameStatePreset_t(fs["commander"], FrameStatePresets.commander);
                 }
 
                 if (!settings["styles"].is_null())
@@ -347,9 +343,6 @@ namespace Settings
             colors["role-health-shroud-specter"] = ser_ImColor(ColourPresets.COLOUR_ROLE_SHROUD_SPECTER);
             colors["role-barrier"] = ser_ImColor(ColourPresets.COLOUR_ROLE_BARRIER);
             colors["role-hovered"] = ser_ImColor(ColourPresets.COLOUR_ROLE_HOVERED);
-            
-            /** TODO: Move into separate `Border` config. */
-            colors["border"] = ser_ImColor(BorderPresets.COLOUR_BORDER);
         }
 
         settings["text"] = ser_TextStyle_t(ConfigText);
@@ -357,13 +350,12 @@ namespace Settings
         settings["icon-stacks"] = ser_IconText_t(ConfigIconStacks);
 
         settings["borders"] = json::object();
-        settings["borders"]["nine-slice"] = ser_NineSlice_t(BorderPresets.nineSlice);
+        settings["borders"]["simple"] = ser_BorderColours_t(BorderPresets.simple);
+        settings["borders"]["textured"] = ser_BorderColours_t(BorderPresets.textured);
 
         settings["frame-states"] = json::object();
         settings["frame-states"]["hovered"] = ser_FrameStatePreset_t(FrameStatePresets.hovered);
         settings["frame-states"]["selected"] = ser_FrameStatePreset_t(FrameStatePresets.selected);
-        settings["frame-states"]["self"] = ser_FrameStatePreset_t(FrameStatePresets.self);
-        settings["frame-states"]["commander"] = ser_FrameStatePreset_t(FrameStatePresets.commander);
 
         settings["styles"] = json::object();
         settings["styles"]["group-panel"] = ser_StylePreset_t(StylePresets.groupPanel);

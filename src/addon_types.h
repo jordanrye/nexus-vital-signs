@@ -136,22 +136,46 @@ struct ColourPresets_t
     ImColor COLOUR_CONDITIONS_2 = ImColor(132, 32, 32);
 };
 
+/**
+ * The border colour of a frame in each state. When a frame is in more than
+ * one state, the first of Self, Commander, Selected and Hovered is used. A
+ * Border indicator takes precedence over all of them.
+ */
+struct BorderColours_t
+{
+    ImColor base;
+    ImColor hovered;
+    ImColor selected;
+    ImColor self;
+    ImColor commander;
+};
+
 struct BorderPresets_t
 {
-    ImColor COLOUR_BORDER = ImColor(0, 0, 0);
-    ImColor COLOUR_BORDER_HOVERED = ImColor(255, 255, 255);
-    ImColor COLOUR_BORDER_SELECTED = ImColor(34, 153, 238);
-    ImColor COLOUR_BORDER_SELF = ImColor(255, 255, 255);
+    /* Solid borders. */
+    BorderColours_t simple;
 
-    /* Drawn in place of the solid `COLOUR_BORDER` once its image has loaded. */
-    NineSlice_t nineSlice;
+    /* Tints for textured borders: white draws the image unchanged. */
+    BorderColours_t textured;
+
+    BorderPresets_t()
+    {
+        simple.base = ImColor(0, 0, 0);
+        simple.hovered = ImColor(0, 0, 0);
+        simple.selected = ImColor(0, 0, 0);
+        simple.self = ImColor(255, 255, 255);
+        simple.commander = ImColor(255, 255, 255);
+
+        textured.base = ImColor(255, 255, 255);
+        textured.hovered = ImColor(255, 255, 255);
+        textured.selected = ImColor(255, 255, 255);
+        textured.self = ImColor(255, 255, 255);
+        textured.commander = ImColor(255, 255, 255);
+    }
 };
 
 struct FrameStatePreset_t
 {
-    bool borderOverride = false;
-    BorderIndicator_t border;
-
     bool overlayEnabled = false;
     ImColor overlayColor = ImColor(255, 255, 255, 32);
 
@@ -163,8 +187,6 @@ struct FrameStatePresets_t
 {
     FrameStatePreset_t hovered;
     FrameStatePreset_t selected;
-    FrameStatePreset_t self;
-    FrameStatePreset_t commander;
 
     FrameStatePresets_t()
     {
@@ -183,16 +205,6 @@ struct FrameStatePresets_t
         selected.glow.thicknessType = "Percentage";
         selected.glow.thickness = 50.0f;
         selected.glow.hardness = 0.0f;
-
-        // Self
-        self.borderOverride = true;
-        self.border.color = ImColor(255, 255, 255, 255);
-        self.border.thickness = 1;
-
-        // Commander
-        commander.borderOverride = true;
-        commander.border.color = ImColor(255, 255, 255, 255);
-        commander.border.thickness = 1;
     }
 };
 

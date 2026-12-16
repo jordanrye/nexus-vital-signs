@@ -783,12 +783,24 @@ namespace Addon {
                         layout.grid.cellRounding = 0;
                     }
                 }
+                const bool isTexturedBorder = (layout.grid.playerFrames.borderStyle == "Textured");
+                if (isTexturedBorder) ImGui::BeginDisabled();
                 if (ImGui::InputInt("Border##CELL_BORDER", &layout.itemBorder, 1, 100, ImGuiInputTextFlags_EnterReturnsTrue))
                 {
                     if (layout.itemBorder < 0)
                     {
                         layout.itemBorder = 0;
                     }
+                }
+                if (isTexturedBorder) ImGui::EndDisabled();
+                if (isTexturedBorder)
+                {
+                    ImGui::SameLine();
+                    ImGui::TextDisabled("(?)");
+                    ImGui::TooltipGeneric(
+                        "Disabled while textured borders are in\n" \
+                        "use. The border's \"Outset\" setting sets\n" \
+                        "the space between a frame and border.");
                 }
             }
 
@@ -827,24 +839,17 @@ namespace Addon {
                     ImGui::BeginGroupPanel("Border", ImVec2(ImGui::GetContentRegionMax().x, 0.f));
                     {
                         static const char* borderOptions[] = {
-                            "Default border",
-                            "Custom border"
+                            "Simple",
+                            "Textured"
                         };
 
-                        int bOpt = (layout.grid.playerFrames.borderSource == "Custom border") ? 1 : 0;
-                        if (ImGui::Combo("Source##GRID_FRAME_BORDER_SOURCE", &bOpt, borderOptions, IM_ARRAYSIZE(borderOptions)))
+                        int bOpt = (layout.grid.playerFrames.borderStyle == "Textured") ? 1 : 0;
+                        if (ImGui::Combo("Style##GRID_FRAME_BORDER_STYLE", &bOpt, borderOptions, IM_ARRAYSIZE(borderOptions)))
                         {
-                            layout.grid.playerFrames.borderSource = borderOptions[bOpt];
+                            layout.grid.playerFrames.borderStyle = borderOptions[bOpt];
                         }
 
-                        ImGui::SameLine();
-                        ImGui::TextDisabled("(?)");
-                        ImGui::TooltipGeneric(
-                            "The \"Border\" frame property is the space\n" \
-                            "reserved for the border inside the frame.\n" \
-                            "Set it to 0 to draw the image over the frame.");
-
-                        if (layout.grid.playerFrames.borderSource == "Custom border")
+                        if (layout.grid.playerFrames.borderStyle == "Textured")
                         {
                             form_NineSlice(layout.grid.playerFrames.border);
                         }
@@ -1741,15 +1746,6 @@ namespace Addon {
             AddPresetItem(frameStatesBranchId, "Frame States", name, [name, &preset]() {
                 ImGui::PushID(("FrameStates/" + name).c_str());
                 {
-                    ImGui::TextDisabled("Border Override");
-                    ImGui::Separator();
-                    ImGui::Checkbox("Enable Border", &preset.borderOverride);
-                    if (preset.borderOverride)
-                    {
-                        ImGui::ColorEdit4("Color##BORDER_COLOR", (float*)&preset.border.color, ImGuiColorEditFlags_AlphaPreviewHalf);
-                        ImGui::InputInt("Thickness##BORDER_THICKNESS", &preset.border.thickness, 1, 100, ImGuiInputTextFlags_EnterReturnsTrue);
-                    }
-
                     ImGui::TextDisabled("Overlay");
                     ImGui::Separator();
                     ImGui::Checkbox("Enable Overlay", &preset.overlayEnabled);
@@ -1808,30 +1804,28 @@ namespace Addon {
 
         AddFrameStateItem("Hovered", FrameStatePresets.hovered);
         AddFrameStateItem("Selected", FrameStatePresets.selected);
-        AddFrameStateItem("Self", FrameStatePresets.self);
-        AddFrameStateItem("Commander", FrameStatePresets.commander);
 
         TreeNodeUID borderBranchId = g_PresetConfig.GenerateUID();
         g_PresetConfig.AppendNode(TreeNodeUID::NONE, borderBranchId, "Borders", "", TreeNodeType::BRANCH);
 
-        AddPresetItem(borderBranchId, "Borders", "Default", []() {
-            ImGui::PushID("Borders/Default");
-            {
-                ImGui::TextDisabled("Border Properties");
-                ImGui::Separator();
-                ImGui::ColorEdit4("Default", &(BorderPresets.COLOUR_BORDER.Value.x), ImGuiColorEditFlags_AlphaPreviewHalf);
-                ImGui::BeginDisabled();
-                ImGui::ColorEdit4("Hovered", &(BorderPresets.COLOUR_BORDER_HOVERED.Value.x), ImGuiColorEditFlags_AlphaPreviewHalf);
-                ImGui::ColorEdit4("Selected", &(BorderPresets.COLOUR_BORDER_SELECTED.Value.x), ImGuiColorEditFlags_AlphaPreviewHalf);
-                ImGui::ColorEdit4("Self", &(BorderPresets.COLOUR_BORDER_SELF.Value.x), ImGuiColorEditFlags_AlphaPreviewHalf);
-                ImGui::EndDisabled();
+        auto AddBorderColoursItem = [&](const std::string& name, BorderColours_t& colours) {
+            AddPresetItem(borderBranchId, "Borders", name, [name, &colours]() {
+                ImGui::PushID(("Borders/" + name).c_str());
+                {
+                    ImGui::TextDisabled("Border Colours");
+                    ImGui::Separator();
+                    ImGui::ColorEdit4("Default", &(colours.base.Value.x), ImGuiColorEditFlags_AlphaPreviewHalf);
+                    ImGui::ColorEdit4("Hovered", &(colours.hovered.Value.x), ImGuiColorEditFlags_AlphaPreviewHalf);
+                    ImGui::ColorEdit4("Selected", &(colours.selected.Value.x), ImGuiColorEditFlags_AlphaPreviewHalf);
+                    ImGui::ColorEdit4("Self", &(colours.self.Value.x), ImGuiColorEditFlags_AlphaPreviewHalf);
+                    ImGui::ColorEdit4("Commander", &(colours.commander.Value.x), ImGuiColorEditFlags_AlphaPreviewHalf);
+                }
+                ImGui::PopID();
+            });
+        };
 
-                ImGui::TextDisabled("Advanced Border");
-                ImGui::Separator();
-                form_NineSlice(BorderPresets.nineSlice);
-            }
-            ImGui::PopID();
-        });
+        AddBorderColoursItem("Simple", BorderPresets.simple);
+        AddBorderColoursItem("Textured", BorderPresets.textured);
 
         TreeNodeUID textBranchId = g_PresetConfig.GenerateUID();
         g_PresetConfig.AppendNode(TreeNodeUID::NONE, textBranchId, "Text", "", TreeNodeType::BRANCH);
