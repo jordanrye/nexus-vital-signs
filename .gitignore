@@ -1,8 +1,12 @@
 # build artefacts
 build/
+src/colorize_ps.h
 src/version.h
 
 # visual studio
 .vs/
 .vscode/
 *.user
+
+# miscellaneous
+.gitignore

@@ -11,6 +11,7 @@
 #include "settings.h"
 #include "shared.h"
 #include "imgui_tree_view.h"
+#include "ui_colorize.h"
 #include "utilities.h"
 #include "version.h"
 
@@ -157,6 +158,7 @@ void AddonUnload()
     VitalsData = nullptr;
 
     utils::font::ReleaseFonts();
+    UI::Colorize::Release();
 
     hClient = nullptr;
 

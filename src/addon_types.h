@@ -152,11 +152,8 @@ struct BorderColours_t
 
 struct BorderPresets_t
 {
-    /* Solid borders. */
-    BorderColours_t simple;
-
-    /* Tints for textured borders: white draws the image unchanged. */
-    BorderColours_t textured;
+    BorderColours_t simple; // Colours for solid borders
+    BorderColours_t textured; // Colorize tints for textured borders
 
     BorderPresets_t()
     {
@@ -166,11 +163,11 @@ struct BorderPresets_t
         simple.self = ImColor(255, 255, 255);
         simple.commander = ImColor(255, 255, 255);
 
-        textured.base = ImColor(255, 255, 255);
-        textured.hovered = ImColor(255, 255, 255);
-        textured.selected = ImColor(255, 255, 255);
-        textured.self = ImColor(255, 255, 255);
-        textured.commander = ImColor(255, 255, 255);
+        textured.base = ImColor(38, 38, 38);
+        textured.hovered = ImColor(38, 38, 38);
+        textured.selected = ImColor(38, 38, 38);
+        textured.self = ImColor(153, 153, 153);
+        textured.commander = ImColor(153, 153, 153);
     }
 };
 

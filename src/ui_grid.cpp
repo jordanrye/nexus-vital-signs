@@ -8,6 +8,7 @@
 
 #include "addon.h"
 #include "shared.h"
+#include "ui_colorize.h"
 #include "ui_common.h"
 #include "ui_nine_slice.h"
 #include "utilities.h"
@@ -2352,12 +2353,19 @@ namespace UI::Grid {
                     }
                 }
 
-                /* Border image: over the fills and glows, so it can overlap them, but below the indicators. */
+                /* Border image */
                 if (isFrameBorderTextured)
                 {
                     const ImVec2 border_p_min(borderProps.position.x, borderProps.position.y);
                     const ImVec2 border_p_max(borderProps.position.x + borderProps.width, borderProps.position.y + borderProps.height);
-                    if (!UI::DrawNineSliceBorder(drawList, border_p_min, border_p_max, frameNineSlice, frameNineSliceTexture, borderColour))
+                    const bool isColorized = (frameNineSliceTexture.Resource != nullptr) && UI::Colorize::Begin(drawList, borderColour);
+                    const bool isDrawn = UI::DrawNineSliceBorder(drawList, border_p_min, border_p_max, frameNineSlice, frameNineSliceTexture, IM_COL32_WHITE);
+                    if (isColorized)
+                    {
+                        UI::Colorize::End(drawList);
+                    }
+
+                    if (!isDrawn)
                     {
                         /* Until the image loads, or if there is none: a 1px line, over the fills so that the frame does not move. */
                         DrawBorder(drawList, borderProps, simpleBorderColour, 1.0f);
