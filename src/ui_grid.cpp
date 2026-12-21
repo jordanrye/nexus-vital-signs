@@ -28,7 +28,6 @@ namespace UI::Grid {
         LayoutConfig_t* layoutConfig;
         std::vector<int>* hiddenSubgroups; /** TODO: Global sorting and filtering */
         ColourPresets_t colourPresets;
-        BorderPresets_t borderPresets;
 
         // Menu state
         bool isActive;
@@ -159,17 +158,6 @@ namespace UI::Grid {
         ImVec2 p_max(properties.position.x + properties.width - offset, properties.position.y + properties.height - offset);
 
         drawList->AddRect(p_min, p_max, colour, rounding, properties.roundingCorners, thickness);
-    }
-
-    /* The border colour for a frame's states. Each state overrides the ones before it. */
-    ImColor GetBorderColour(const BorderColours_t& colours, bool isHovered, bool isSelected, bool isCommander, bool isSelf)
-    {
-        ImColor colour = colours.base;
-        if (isHovered) colour = colours.hovered;
-        if (isSelected) colour = colours.selected;
-        if (isCommander) colour = colours.commander;
-        if (isSelf) colour = colours.self;
-        return colour;
     }
 
     void DrawIconText(ImDrawList* const drawList, const ImVec2& iconPosition, const ImVec2& iconSize, const char* text, const IconText_t& config, const IconText_t& globalConfig)
@@ -561,7 +549,7 @@ namespace UI::Grid {
         return properties;
     }
 
-    bool BeginGridMenu(const char* name, LayoutConfig_t& layout, const ColourPresets_t& colours, const BorderPresets_t& borders, std::vector<int>* hiddenSubgroups, bool isActive)
+    bool BeginGridMenu(const char* name, LayoutConfig_t& layout, const ColourPresets_t& colours, std::vector<int>* hiddenSubgroups, bool isActive)
     {
         bool isOpen = false;
 
@@ -570,7 +558,6 @@ namespace UI::Grid {
             context.layoutConfig = &layout;
             context.hiddenSubgroups = hiddenSubgroups;
             context.colourPresets = colours;
-            context.borderPresets = borders;
 
             context.isActive = isActive;
             context.isClose = false;
@@ -1515,7 +1502,6 @@ namespace UI::Grid {
         const PlayerFrameProperties_t& playerFrames = context.layoutConfig->layout.grid.playerFrames;
         const bool isFrameBorderTextured = (playerFrames.borderStyle == "Textured");
         const NineSlice_t& frameNineSlice = playerFrames.border;
-        const BorderColours_t& frameBorderColours = isFrameBorderTextured ? context.borderPresets.textured : context.borderPresets.simple;
 
         /**
          * A textured border does not keep space inside the frame. Instead, an
@@ -2122,7 +2108,8 @@ namespace UI::Grid {
                     ImGui::EndPopup();
                 }
 
-                const bool isHovered = IsItemHovered(parentProperties);
+                userData.IsHovered = IsItemHovered(parentProperties);
+
                 const ImColor backgroundColour = GetBackgroundColour(context.colourPresets, context.layoutConfig->colors, userData.HealthType);
                 
                 const bool isShrouded = (userData.HealthType == VitalSignsDataLink::EHealthType::ShroudNecromancer || userData.HealthType == VitalSignsDataLink::EHealthType::ShroudSpecter);
@@ -2143,19 +2130,19 @@ namespace UI::Grid {
                 }
                 ImColor healthColour = GetHealthColour(context.colourPresets, context.layoutConfig->colors, effectiveHealthType, effectiveHealthRatio, userData.Profession, userData.PrimaryRole);
                 const ImColor barrierColour = GetBarrierColour(context.colourPresets, context.layoutConfig->colors);
-                const Indicator_t* borderStyle = nullptr;
+                const Indicator_t* borderIndicator = nullptr;
 
                 /* Process indicators (returns a list of drawable items) */
-                ProcessIndicatorsDFS(context.layoutConfig->indicators, userData, false, false, &healthColour, &borderStyle, drawables);
+                ProcessIndicatorsDFS(context.layoutConfig->indicators, userData, false, false, &healthColour, &borderIndicator, drawables);
                 if ((context.layoutConfig->previewNodeId != TreeNodeUID::NONE) && (context.layoutConfig->previewNodeId == context.layoutConfig->id))
                 {
                     /* Preview mode */
-                    ProcessIndicatorsDFS(context.layoutConfig->indicators, userData, false, true, &healthColour, &borderStyle, drawables);
+                    ProcessIndicatorsDFS(context.layoutConfig->indicators, userData, false, true, &healthColour, &borderIndicator, drawables);
                 }
                 
                 // Evaluate Frame State Presets for current cell
                 std::vector<FrameStatePreset_t*> activePresets;
-                if (isHovered) activePresets.push_back(&FrameStatePresets.hovered);
+                if (userData.IsHovered) activePresets.push_back(&FrameStatePresets.hovered);
                 if (userData.IsSelected) activePresets.push_back(&FrameStatePresets.selected);
 
                 /* Border */
@@ -2163,18 +2150,33 @@ namespace UI::Grid {
                 float borderThickness = 0.0f;
                 
                 /* Border colour */
-                const bool isCommander = (userData.SquadRole == VitalSignsDataLink::ESquadRole::Commander);
-                const bool isSelf = (VitalsData && userData.UserId == VitalsData->getClientId());
-                ImColor borderColour = GetBorderColour(frameBorderColours, isHovered, userData.IsSelected, isCommander, isSelf);
-                ImColor simpleBorderColour = GetBorderColour(context.borderPresets.simple, isHovered, userData.IsSelected, isCommander, isSelf);
-
-                /* A solid border is as wide as the layout's Border, unless a Border indicator sets its own width. */
+                ImColor borderColour = playerFrames.borderColor;
+                bool isBorderTextured = isFrameBorderTextured;
+                const NineSlice_t* borderNineSlice = &frameNineSlice;
+                Texture borderTexture = frameNineSliceTexture;
                 int solidBorderWidth = frameBorder;
-                if (borderStyle)
+
+                /* Border indicator's colour is always used, as well as its 
+                 * style if it has a custom one. A custom style only changes how 
+                 * the border is drawn; never the frame's size or spacing. */
+                if (borderIndicator)
                 {
-                    borderColour = borderStyle->border.color;
-                    simpleBorderColour = borderStyle->border.color;
-                    solidBorderWidth = borderStyle->border.thickness;
+                    borderColour = borderIndicator->border.color;
+
+                    if (borderIndicator->border.style == "Custom style")
+                    {
+                        isBorderTextured = (borderIndicator->border.customStyle == "Textured");
+                        if (isBorderTextured)
+                        {
+                            borderNineSlice = &borderIndicator->border.nineSlice;
+                            borderTexture = UI::GetOrCreateTexture(borderIndicator->border.nineSlice.file);
+                            solidBorderWidth = 0;
+                        }
+                        else
+                        {
+                            solidBorderWidth = borderIndicator->border.thickness;
+                        }
+                    }
                 }
 
                 // Channel 0: Outer Glows (rendered underneath the cell background)
@@ -2199,7 +2201,7 @@ namespace UI::Grid {
                 splitter.SetCurrentChannel(drawList, 1);
 
                 /* A textured border is drawn over the fills, below. */
-                if (!isFrameBorderTextured && (solidBorderWidth >= 1))
+                if (!isBorderTextured && (solidBorderWidth >= 1))
                 {
                     borderThickness = (float)solidBorderWidth;
                     DrawBorder(drawList, borderProps, borderColour, borderThickness);
@@ -2354,12 +2356,12 @@ namespace UI::Grid {
                 }
 
                 /* Border image */
-                if (isFrameBorderTextured)
+                if (isBorderTextured)
                 {
                     const ImVec2 border_p_min(borderProps.position.x, borderProps.position.y);
                     const ImVec2 border_p_max(borderProps.position.x + borderProps.width, borderProps.position.y + borderProps.height);
-                    const bool isColorized = (frameNineSliceTexture.Resource != nullptr) && UI::Colorize::Begin(drawList, borderColour);
-                    const bool isDrawn = UI::DrawNineSliceBorder(drawList, border_p_min, border_p_max, frameNineSlice, frameNineSliceTexture, IM_COL32_WHITE);
+                    const bool isColorized = (borderTexture.Resource != nullptr) && UI::Colorize::Begin(drawList, borderColour);
+                    const bool isDrawn = UI::DrawNineSliceBorder(drawList, border_p_min, border_p_max, *borderNineSlice, borderTexture);
                     if (isColorized)
                     {
                         UI::Colorize::End(drawList);
@@ -2368,7 +2370,7 @@ namespace UI::Grid {
                     if (!isDrawn)
                     {
                         /* Until the image loads, or if there is none: a 1px line, over the fills so that the frame does not move. */
-                        DrawBorder(drawList, borderProps, simpleBorderColour, 1.0f);
+                        DrawBorder(drawList, borderProps, borderColour, 1.0f);
                     }
                 }
 
@@ -2396,7 +2398,7 @@ namespace UI::Grid {
                     ImGui::EndDragDropSource();
                 }
     
-                if (isHovered)
+                if (userData.IsHovered)
                 {
                     context.indexHovered = i;
                     context.userIdHovered = userData.UserId;

@@ -244,7 +244,10 @@ void dser_BorderIndicator_t(json& object, BorderIndicator_t& border)
     if (!object.is_null())
     {
         dser_ImColor(object["color"], border.color);
+        dser_BasicType(object["style"], border.style);
+        dser_BasicType(object["custom-style"], border.customStyle);
         dser_BasicType(object["thickness"], border.thickness);
+        dser_NineSlice_t(object["nine-slice"], border.nineSlice);
         dser_Trigger_t(object["trigger"], border.trigger);
     }
 }
@@ -404,18 +407,6 @@ void dser_Indicator_t(json& object, Indicator_t& indicator)
     }
 }
 
-void dser_BorderColours_t(json& object, BorderColours_t& colours)
-{
-    if (!object.is_null())
-    {
-        dser_ImColor(object["default"], colours.base);
-        dser_ImColor(object["hovered"], colours.hovered);
-        dser_ImColor(object["selected"], colours.selected);
-        dser_ImColor(object["self"], colours.self);
-        dser_ImColor(object["commander"], colours.commander);
-    }
-}
-
 void dser_FrameStatePreset_t(json& object, FrameStatePreset_t& preset)
 {
     if (!object.is_null())
@@ -468,6 +459,7 @@ void dser_PlayerFrameProperties_t(json& object, PlayerFrameProperties_t& propert
     {
         dser_BasicType(object["shroud-mode"], properties.shroudMode);
         dser_BasicType(object["border-style"], properties.borderStyle);
+        dser_ImColor(object["border-color"], properties.borderColor);
         dser_NineSlice_t(object["border"], properties.border);
     }
 }
@@ -761,7 +753,10 @@ json ser_BorderIndicator_t(const BorderIndicator_t& border)
 {
     json object = json::object();
     object["color"] = ser_ImColor(border.color);
+    object["style"] = border.style;
+    object["custom-style"] = border.customStyle;
     object["thickness"] = border.thickness;
+    object["nine-slice"] = ser_NineSlice_t(border.nineSlice);
     object["trigger"] = ser_Trigger_t(border.trigger);
     return object;
 }
@@ -905,17 +900,6 @@ json ser_Indicator_t(const Indicator_t& indicator)
     return object;
 }
 
-json ser_BorderColours_t(const BorderColours_t& colours)
-{
-    json object = json::object();
-    object["default"] = ser_ImColor(colours.base);
-    object["hovered"] = ser_ImColor(colours.hovered);
-    object["selected"] = ser_ImColor(colours.selected);
-    object["self"] = ser_ImColor(colours.self);
-    object["commander"] = ser_ImColor(colours.commander);
-    return object;
-}
-
 json ser_FrameStatePreset_t(const FrameStatePreset_t& preset)
 {
     json object = json::object();
@@ -965,6 +949,7 @@ json ser_PlayerFrameProperties_t(const PlayerFrameProperties_t& properties)
     json object = json::object();
     object["shroud-mode"] = properties.shroudMode;
     object["border-style"] = properties.borderStyle;
+    object["border-color"] = ser_ImColor(properties.borderColor);
     object["border"] = ser_NineSlice_t(properties.border);
     return object;
 }

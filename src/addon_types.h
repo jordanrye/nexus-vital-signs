@@ -136,41 +136,6 @@ struct ColourPresets_t
     ImColor COLOUR_CONDITIONS_2 = ImColor(132, 32, 32);
 };
 
-/**
- * The border colour of a frame in each state. When a frame is in more than
- * one state, the first of Self, Commander, Selected and Hovered is used. A
- * Border indicator takes precedence over all of them.
- */
-struct BorderColours_t
-{
-    ImColor base;
-    ImColor hovered;
-    ImColor selected;
-    ImColor self;
-    ImColor commander;
-};
-
-struct BorderPresets_t
-{
-    BorderColours_t simple; // Colours for solid borders
-    BorderColours_t textured; // Colorize tints for textured borders
-
-    BorderPresets_t()
-    {
-        simple.base = ImColor(0, 0, 0);
-        simple.hovered = ImColor(0, 0, 0);
-        simple.selected = ImColor(0, 0, 0);
-        simple.self = ImColor(255, 255, 255);
-        simple.commander = ImColor(255, 255, 255);
-
-        textured.base = ImColor(38, 38, 38);
-        textured.hovered = ImColor(38, 38, 38);
-        textured.selected = ImColor(38, 38, 38);
-        textured.self = ImColor(153, 153, 153);
-        textured.commander = ImColor(153, 153, 153);
-    }
-};
-
 struct FrameStatePreset_t
 {
     bool overlayEnabled = false;

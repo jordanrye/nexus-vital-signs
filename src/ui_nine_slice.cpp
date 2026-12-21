@@ -43,7 +43,7 @@ namespace UI {
         return Span_t{ p0, p1, uv0, uv1 };
     }
 
-    static void AddQuad(ImDrawList* const drawList, ImTextureID texture, ImU32 tint, bool isHorizontal, const Span_t& along, const Span_t& across)
+    static void AddQuad(ImDrawList* const drawList, ImTextureID texture, bool isHorizontal, const Span_t& along, const Span_t& across)
     {
         if ((along.p1 <= along.p0) || (across.p1 <= across.p0))
         {
@@ -52,11 +52,11 @@ namespace UI {
 
         if (isHorizontal)
         {
-            drawList->AddImage(texture, ImVec2(along.p0, across.p0), ImVec2(along.p1, across.p1), ImVec2(along.uv0, across.uv0), ImVec2(along.uv1, across.uv1), tint);
+            drawList->AddImage(texture, ImVec2(along.p0, across.p0), ImVec2(along.p1, across.p1), ImVec2(along.uv0, across.uv0), ImVec2(along.uv1, across.uv1));
         }
         else
         {
-            drawList->AddImage(texture, ImVec2(across.p0, along.p0), ImVec2(across.p1, along.p1), ImVec2(across.uv0, along.uv0), ImVec2(across.uv1, along.uv1), tint);
+            drawList->AddImage(texture, ImVec2(across.p0, along.p0), ImVec2(across.p1, along.p1), ImVec2(across.uv0, along.uv0), ImVec2(across.uv1, along.uv1));
         }
     }
 
@@ -79,14 +79,14 @@ namespace UI {
         Span_t across;
     };
 
-    static void DrawEdgeStretched(ImDrawList* const drawList, ImTextureID texture, ImU32 tint, const Edge_t& edge)
+    static void DrawEdgeStretched(ImDrawList* const drawList, ImTextureID texture, const Edge_t& edge)
     {
-        AddQuad(drawList, texture, tint, edge.isHorizontal, MakeSpan(edge.p0, edge.p1, edge.uv0, edge.uv1, edge.texelUV), edge.across);
+        AddQuad(drawList, texture, edge.isHorizontal, MakeSpan(edge.p0, edge.p1, edge.uv0, edge.uv1, edge.texelUV), edge.across);
     }
 
     /* Whole tiles where each tile is stretched slightly so that a whole number
      * of them fills the edge. */
-    static void DrawEdgeRounded(ImDrawList* const drawList, ImTextureID texture, ImU32 tint, const Edge_t& edge, int tileCount)
+    static void DrawEdgeRounded(ImDrawList* const drawList, ImTextureID texture, const Edge_t& edge, int tileCount)
     {
         const float tileLength = (edge.p1 - edge.p0) / tileCount;
 
@@ -95,13 +95,13 @@ namespace UI {
             const float tileStart = edge.p0 + (i * tileLength);
             const float tileEnd = (i == (tileCount - 1)) ? edge.p1 : (tileStart + tileLength);
 
-            AddQuad(drawList, texture, tint, edge.isHorizontal, MakeSpan(tileStart, tileEnd, edge.uv0, edge.uv1, edge.texelUV), edge.across);
+            AddQuad(drawList, texture, edge.isHorizontal, MakeSpan(tileStart, tileEnd, edge.uv0, edge.uv1, edge.texelUV), edge.across);
         }
     }
 
     /* Tiles at their own size. The whole tiles are centred on the edge, and the
      * tiles at either end are cropped (not scaled) to fit. */
-    static void DrawEdgeRepeated(ImDrawList* const drawList, ImTextureID texture, ImU32 tint, const Edge_t& edge, float tileLength)
+    static void DrawEdgeRepeated(ImDrawList* const drawList, ImTextureID texture, const Edge_t& edge, float tileLength)
     {
         const float length = edge.p1 - edge.p0;
         const int wholeTileCount = static_cast<int>(std::floor((length + LENGTH_TOLERANCE) / tileLength));
@@ -140,11 +140,11 @@ namespace UI {
                 tile.uv0 + ((tile.uv1 - tile.uv0) * fractionEnd)
             };
 
-            AddQuad(drawList, texture, tint, edge.isHorizontal, drawn, edge.across);
+            AddQuad(drawList, texture, edge.isHorizontal, drawn, edge.across);
         }
     }
 
-    static void DrawEdge(ImDrawList* const drawList, ImTextureID texture, ImU32 tint, const Edge_t& edge, const std::string& edgeMode)
+    static void DrawEdge(ImDrawList* const drawList, ImTextureID texture, const Edge_t& edge, const std::string& edgeMode)
     {
         const float length = edge.p1 - edge.p0;
         const float sourceTexels = (edge.uv1 - edge.uv0) / edge.texelUV;
@@ -165,7 +165,7 @@ namespace UI {
 
             if (tileCount <= MAX_TILES_PER_EDGE)
             {
-                DrawEdgeRounded(drawList, texture, tint, edge, tileCount);
+                DrawEdgeRounded(drawList, texture, edge, tileCount);
                 return;
             }
         }
@@ -176,15 +176,15 @@ namespace UI {
 
             if (tileCount <= MAX_TILES_PER_EDGE)
             {
-                DrawEdgeRepeated(drawList, texture, tint, edge, tileLength);
+                DrawEdgeRepeated(drawList, texture, edge, tileLength);
                 return;
             }
         }
 
-        DrawEdgeStretched(drawList, texture, tint, edge);
+        DrawEdgeStretched(drawList, texture, edge);
     }
 
-    bool DrawNineSliceBorder(ImDrawList* const drawList, const ImVec2& p_min, const ImVec2& p_max, const NineSlice_t& nineSlice, const Texture& texture, ImU32 tint)
+    bool DrawNineSliceBorder(ImDrawList* const drawList, const ImVec2& p_min, const ImVec2& p_max, const NineSlice_t& nineSlice, const Texture& texture)
     {
         if ((nullptr == texture.Resource) || (0U == texture.Width) || (0U == texture.Height))
         {
@@ -276,10 +276,10 @@ namespace UI {
         ImTextureID textureId = texture.Resource;
 
         /* Corners */
-        AddQuad(drawList, textureId, tint, true, MakeSpan(x0, x1, u0, u1, texelU), MakeSpan(y0, y1, v0, v1, texelV)); // Top-left
-        AddQuad(drawList, textureId, tint, true, MakeSpan(x2, x3, u2, u3, texelU), MakeSpan(y0, y1, v0, v1, texelV)); // Top-right
-        AddQuad(drawList, textureId, tint, true, MakeSpan(x0, x1, u0, u1, texelU), MakeSpan(y2, y3, v2, v3, texelV)); // Bottom-left
-        AddQuad(drawList, textureId, tint, true, MakeSpan(x2, x3, u2, u3, texelU), MakeSpan(y2, y3, v2, v3, texelV)); // Bottom-right
+        AddQuad(drawList, textureId, true, MakeSpan(x0, x1, u0, u1, texelU), MakeSpan(y0, y1, v0, v1, texelV)); // Top-left
+        AddQuad(drawList, textureId, true, MakeSpan(x2, x3, u2, u3, texelU), MakeSpan(y0, y1, v0, v1, texelV)); // Top-right
+        AddQuad(drawList, textureId, true, MakeSpan(x0, x1, u0, u1, texelU), MakeSpan(y2, y3, v2, v3, texelV)); // Bottom-left
+        AddQuad(drawList, textureId, true, MakeSpan(x2, x3, u2, u3, texelU), MakeSpan(y2, y3, v2, v3, texelV)); // Bottom-right
 
         /* Edges */
         const Edge_t top    { true,  x1, x2, u1, u2, texelU, pixelsPerTexel, MakeSpan(y0, y1, v0, v1, texelV) };
@@ -287,10 +287,10 @@ namespace UI {
         const Edge_t left   { false, y1, y2, v1, v2, texelV, pixelsPerTexel, MakeSpan(x0, x1, u0, u1, texelU) };
         const Edge_t right  { false, y1, y2, v1, v2, texelV, pixelsPerTexel, MakeSpan(x2, x3, u2, u3, texelU) };
 
-        DrawEdge(drawList, textureId, tint, top, nineSlice.edgeMode);
-        DrawEdge(drawList, textureId, tint, bottom, nineSlice.edgeMode);
-        DrawEdge(drawList, textureId, tint, left, nineSlice.edgeMode);
-        DrawEdge(drawList, textureId, tint, right, nineSlice.edgeMode);
+        DrawEdge(drawList, textureId, top, nineSlice.edgeMode);
+        DrawEdge(drawList, textureId, bottom, nineSlice.edgeMode);
+        DrawEdge(drawList, textureId, left, nineSlice.edgeMode);
+        DrawEdge(drawList, textureId, right, nineSlice.edgeMode);
 
         return true;
     }

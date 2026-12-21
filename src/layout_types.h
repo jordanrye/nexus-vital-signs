@@ -157,7 +157,12 @@ struct NineSlice_t
 struct BorderIndicator_t
 {
     ImColor color = ImColor(255, 255, 255, 255);
-    int thickness = 1;
+
+    std::string style = "Default style";
+    std::string customStyle = "Simple";
+    int thickness = 1; /* Used for "Simple" borders. */
+    NineSlice_t nineSlice; /* Used for "Textured" borders. */
+
     Trigger_t trigger;
 };
 
@@ -283,7 +288,8 @@ struct PlayerFrameProperties_t
     std::string shroudMode = "Default";
 
     std::string borderStyle = "Simple";
-    NineSlice_t border;
+    ImColor borderColor = ImColor(0, 0, 0, 255);
+    NineSlice_t border; /* Used for "Textured" borders. */
 };
 
 struct SubgroupHeaderProperties_t

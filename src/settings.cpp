@@ -139,12 +139,6 @@ namespace Settings
                     dser_ImColor(colors["role-hovered"], ColourPresets.COLOUR_ROLE_HOVERED);
                 }
 
-                if (!settings["borders"].is_null())
-                {
-                    dser_BorderColours_t(settings["borders"]["simple"], BorderPresets.simple);
-                    dser_BorderColours_t(settings["borders"]["textured"], BorderPresets.textured);
-                }
-
                 if (!settings["frame-states"].is_null())
                 {
                     auto& fs = settings["frame-states"];
@@ -348,10 +342,6 @@ namespace Settings
         settings["text"] = ser_TextStyle_t(ConfigText);
         settings["icon-duration"] = ser_IconText_t(ConfigIconDuration);
         settings["icon-stacks"] = ser_IconText_t(ConfigIconStacks);
-
-        settings["borders"] = json::object();
-        settings["borders"]["simple"] = ser_BorderColours_t(BorderPresets.simple);
-        settings["borders"]["textured"] = ser_BorderColours_t(BorderPresets.textured);
 
         settings["frame-states"] = json::object();
         settings["frame-states"]["hovered"] = ser_FrameStatePreset_t(FrameStatePresets.hovered);

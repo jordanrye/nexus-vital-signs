@@ -353,6 +353,20 @@ void LayoutManager::RegisterIndicatorsRecursive(TreeNodeUID parentId, const std:
     }
 }
 
+static Indicator_t CreateBorderIndicator(const std::string& name, const std::string& triggerCategory, const std::string& triggerEffect, const ImColor& color)
+{
+    Indicator_t indicator{};
+    indicator.id = g_LayoutEditor.GenerateUID();
+    indicator.enabled = true;
+    indicator.name = name;
+    indicator.type = "Border";
+    indicator.border.color = color;
+    indicator.border.style = "Default style";
+    indicator.border.trigger.category = triggerCategory;
+    indicator.border.trigger.effect = triggerEffect;
+    return indicator;
+}
+
 static LayoutConfig_t GetDefaultGridLayout()
 {
     LayoutConfig_t layout{};
@@ -376,6 +390,22 @@ static LayoutConfig_t GetDefaultGridLayout()
     layout.layout.itemBorder = 1;
     layout.layout.grid.spacingHorizontal = 4;
     layout.layout.grid.spacingVertical = 4;
+
+    // Border Properties
+    layout.layout.grid.playerFrames.borderStyle = "Simple";
+    layout.layout.grid.playerFrames.borderColor = ImColor(0, 0, 0);
+
+    // Add a default group of borders. The last triggered border is used, so
+    // these are in order of precedence, from lowest to highest.
+    Indicator_t bordersIndicator{};
+    bordersIndicator.id = g_LayoutEditor.GenerateUID();
+    bordersIndicator.enabled = true;
+    bordersIndicator.name = "Borders";
+    bordersIndicator.type = "Group";
+    bordersIndicator.group.trigger.category = "<Inherit From Parent>";
+    bordersIndicator.group.indicators.push_back(CreateBorderIndicator("Commander Border", "Party/Squad Roles", "Commander", ImColor(255, 255, 255)));
+    bordersIndicator.group.indicators.push_back(CreateBorderIndicator("Self Border", "Party/Squad Roles", "Self", ImColor(255, 255, 255)));
+    layout.indicators.push_back(bordersIndicator);
 
     // Add a default indicator for character name.
     Indicator_t nameIndicator{};

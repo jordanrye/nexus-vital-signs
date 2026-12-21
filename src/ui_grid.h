@@ -10,7 +10,7 @@
 
 namespace UI::Grid {
 
-    bool BeginGridMenu(const char* name, LayoutConfig_t& layout, const ColourPresets_t& colours, const BorderPresets_t& borders, std::vector<int>* hiddenSubgroups, bool isActive);
+    bool BeginGridMenu(const char* name, LayoutConfig_t& layout, const ColourPresets_t& colours, std::vector<int>* hiddenSubgroups, bool isActive);
     void EndGridMenu();
     bool GridMenuItem(const VitalSignsDataLink::UserData_t& userData);
 

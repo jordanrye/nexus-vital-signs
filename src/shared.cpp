@@ -20,7 +20,6 @@ std::filesystem::path FontsDir{};
 GeneralConfig_t ConfigGeneral{};
 LayoutManager g_LayoutManager{};
 ColourPresets_t ColourPresets{};
-BorderPresets_t BorderPresets{};
 FrameStatePresets_t FrameStatePresets{};
 StylePresets_t StylePresets{};
 

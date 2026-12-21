@@ -223,7 +223,7 @@ namespace Addon {
 
         if ("Grid" == activeLayout->layout.type)
         {
-            if (UI::Grid::BeginGridMenu("VitalSigns##Grid", *activeLayout, ColourPresets, BorderPresets, activeHiddenSubgroups, true /** TODO: isInCombat() */))
+            if (UI::Grid::BeginGridMenu("VitalSigns##Grid", *activeLayout, ColourPresets, activeHiddenSubgroups, true /** TODO: isInCombat() */))
             {
                 auto clientId = VitalsData->getClientId();
                 auto clientSubgroupId = VitalsData->getUserData(clientId).SubgroupId;
@@ -510,7 +510,7 @@ namespace Addon {
             {
                 layout->previewNodeId = g_LayoutEditor.GetActiveNode();
                 
-                if (UI::Grid::BeginGridMenu("Preview##Grid", *layout, ColourPresets, BorderPresets, nullptr, true))
+                if (UI::Grid::BeginGridMenu("Preview##Grid", *layout, ColourPresets, nullptr, true))
                 {
                     VitalSignsDataLink::Effects_t dummyEffects{};
                     VitalSignsDataLink::UserId_t dummyUserId{};
@@ -783,24 +783,34 @@ namespace Addon {
                         layout.grid.cellRounding = 0;
                     }
                 }
-                const bool isTexturedBorder = (layout.grid.playerFrames.borderStyle == "Textured");
-                if (isTexturedBorder) ImGui::BeginDisabled();
-                if (ImGui::InputInt("Border##CELL_BORDER", &layout.itemBorder, 1, 100, ImGuiInputTextFlags_EnterReturnsTrue))
+            }
+
+            ImGui::TextDisabled("Border Properties");
+            ImGui::Separator();
+            {
+                static const char* borderOptions[] = {
+                    "Simple",
+                    "Textured"
+                };
+
+                int bOpt = (layout.grid.playerFrames.borderStyle == "Textured") ? 1 : 0;
+                if (ImGui::Combo("Style##GRID_FRAME_BORDER_STYLE", &bOpt, borderOptions, IM_ARRAYSIZE(borderOptions)))
+                {
+                    layout.grid.playerFrames.borderStyle = borderOptions[bOpt];
+                }
+
+                ImGui::ColorEdit4("Color##GRID_FRAME_BORDER_COLOR", (float*)&layout.grid.playerFrames.borderColor, ImGuiColorEditFlags_AlphaPreviewHalf);
+
+                if (layout.grid.playerFrames.borderStyle == "Textured")
+                {
+                    form_NineSlice(layout.grid.playerFrames.border);
+                }
+                else if (ImGui::InputInt("Thickness##CELL_BORDER", &layout.itemBorder, 1, 100, ImGuiInputTextFlags_EnterReturnsTrue))
                 {
                     if (layout.itemBorder < 0)
                     {
                         layout.itemBorder = 0;
                     }
-                }
-                if (isTexturedBorder) ImGui::EndDisabled();
-                if (isTexturedBorder)
-                {
-                    ImGui::SameLine();
-                    ImGui::TextDisabled("(?)");
-                    ImGui::TooltipGeneric(
-                        "Disabled while textured borders are in\n" \
-                        "use. The border's \"Outset\" setting sets\n" \
-                        "the space between a frame and border.");
                 }
             }
 
@@ -833,26 +843,6 @@ namespace Addon {
                             "Controls how Necromancer and Specter's\n" \
                             "Shroud Forms are displayed in relation\n" \
                             "to the Health Bar.");
-                    }
-                    ImGui::EndGroupPanel();
-
-                    ImGui::BeginGroupPanel("Border", ImVec2(ImGui::GetContentRegionMax().x, 0.f));
-                    {
-                        static const char* borderOptions[] = {
-                            "Simple",
-                            "Textured"
-                        };
-
-                        int bOpt = (layout.grid.playerFrames.borderStyle == "Textured") ? 1 : 0;
-                        if (ImGui::Combo("Style##GRID_FRAME_BORDER_STYLE", &bOpt, borderOptions, IM_ARRAYSIZE(borderOptions)))
-                        {
-                            layout.grid.playerFrames.borderStyle = borderOptions[bOpt];
-                        }
-
-                        if (layout.grid.playerFrames.borderStyle == "Textured")
-                        {
-                            form_NineSlice(layout.grid.playerFrames.border);
-                        }
                     }
                     ImGui::EndGroupPanel();
                 }
@@ -1410,8 +1400,45 @@ namespace Addon {
             ImGui::TextDisabled("Border Properties");
             ImGui::Separator();
             {
+                static const char* styleOptions[] = {
+                    "Default style",
+                    "Custom style"
+                };
+
+                int sOpt = (indicator.border.style == "Custom style") ? 1 : 0;
+                if (ImGui::Combo("Border##BORDER_STYLE", &sOpt, styleOptions, IM_ARRAYSIZE(styleOptions)))
+                {
+                    indicator.border.style = styleOptions[sOpt];
+                }
+
+                const bool isCustomStyle = (indicator.border.style == "Custom style");
+                if (isCustomStyle)
+                {
+                    static const char* customStyleOptions[] = {
+                        "Simple",
+                        "Textured"
+                    };
+
+                    int cOpt = (indicator.border.customStyle == "Textured") ? 1 : 0;
+                    if (ImGui::Combo("Style##BORDER_CUSTOM_STYLE", &cOpt, customStyleOptions, IM_ARRAYSIZE(customStyleOptions)))
+                    {
+                        indicator.border.customStyle = customStyleOptions[cOpt];
+                    }
+                }
+
                 ImGui::ColorEdit4("Color##BORDER_COLOR", (float*)&indicator.border.color, ImGuiColorEditFlags_AlphaPreviewHalf);
-                ImGui::InputInt("Thickness##BORDER_THICKNESS", &indicator.border.thickness, 1, 100, ImGuiInputTextFlags_EnterReturnsTrue);
+
+                if (isCustomStyle)
+                {
+                    if (indicator.border.customStyle == "Textured")
+                    {
+                        form_NineSlice(indicator.border.nineSlice);
+                    }
+                    else
+                    {
+                        ImGui::InputInt("Thickness##BORDER_THICKNESS", &indicator.border.thickness, 1, 100, ImGuiInputTextFlags_EnterReturnsTrue);
+                    }
+                }
             }
         }
 
@@ -1804,28 +1831,6 @@ namespace Addon {
 
         AddFrameStateItem("Hovered", FrameStatePresets.hovered);
         AddFrameStateItem("Selected", FrameStatePresets.selected);
-
-        TreeNodeUID borderBranchId = g_PresetConfig.GenerateUID();
-        g_PresetConfig.AppendNode(TreeNodeUID::NONE, borderBranchId, "Borders", "", TreeNodeType::BRANCH);
-
-        auto AddBorderColoursItem = [&](const std::string& name, BorderColours_t& colours) {
-            AddPresetItem(borderBranchId, "Borders", name, [name, &colours]() {
-                ImGui::PushID(("Borders/" + name).c_str());
-                {
-                    ImGui::TextDisabled("Border Colours");
-                    ImGui::Separator();
-                    ImGui::ColorEdit4("Default", &(colours.base.Value.x), ImGuiColorEditFlags_AlphaPreviewHalf);
-                    ImGui::ColorEdit4("Hovered", &(colours.hovered.Value.x), ImGuiColorEditFlags_AlphaPreviewHalf);
-                    ImGui::ColorEdit4("Selected", &(colours.selected.Value.x), ImGuiColorEditFlags_AlphaPreviewHalf);
-                    ImGui::ColorEdit4("Self", &(colours.self.Value.x), ImGuiColorEditFlags_AlphaPreviewHalf);
-                    ImGui::ColorEdit4("Commander", &(colours.commander.Value.x), ImGuiColorEditFlags_AlphaPreviewHalf);
-                }
-                ImGui::PopID();
-            });
-        };
-
-        AddBorderColoursItem("Simple", BorderPresets.simple);
-        AddBorderColoursItem("Textured", BorderPresets.textured);
 
         TreeNodeUID textBranchId = g_PresetConfig.GenerateUID();
         g_PresetConfig.AppendNode(TreeNodeUID::NONE, textBranchId, "Text", "", TreeNodeType::BRANCH);

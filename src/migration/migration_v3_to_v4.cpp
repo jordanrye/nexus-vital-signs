@@ -27,7 +27,34 @@ namespace Migration
         icon["file"] = file;
     }
 
-    static void MigrateIndicatorsV3ToV4(json& indicators)
+    static void MigrateBorderIndicatorV3ToV4(json& border, int itemBorder)
+    {
+        // A Border indicator gained a style. Its thickness used to always set
+        // the width, so one that matches the layout's Border is "Default style"
+        // and any other is a "Custom style" Simple border with that thickness.
+        if (!border.is_object())
+        {
+            return;
+        }
+
+        int thickness = 1;
+        if (border.contains("thickness") && border["thickness"].is_number_integer())
+        {
+            thickness = border["thickness"].get<int>();
+        }
+
+        if (thickness == itemBorder)
+        {
+            border["style"] = "Default style";
+        }
+        else
+        {
+            border["style"] = "Custom style";
+            border["custom-style"] = "Simple";
+        }
+    }
+
+    static void MigrateIndicatorsV3ToV4(json& indicators, int itemBorder)
     {
         if (!indicators.is_array())
         {
@@ -64,6 +91,11 @@ namespace Migration
                 }
             }
 
+            if (indicator.contains("border"))
+            {
+                MigrateBorderIndicatorV3ToV4(indicator["border"], itemBorder);
+            }
+
             // Groups contain their own indicators
             if (indicator.contains("group") && indicator["group"].is_object())
             {
@@ -71,7 +103,7 @@ namespace Migration
 
                 if (group.contains("indicators"))
                 {
-                    MigrateIndicatorsV3ToV4(group["indicators"]);
+                    MigrateIndicatorsV3ToV4(group["indicators"], itemBorder);
                 }
             }
         }
@@ -79,77 +111,19 @@ namespace Migration
 
     void MigrateLayoutV3ToV4(json& config)
     {
+        int itemBorder = 1; // The default when a layout does not set it
+        if (config.contains("layout") && config["layout"].is_object())
+        {
+            const json& layout = config["layout"];
+            if (layout.contains("border") && layout["border"].is_number_integer())
+            {
+                itemBorder = layout["border"].get<int>();
+            }
+        }
+
         if (config.contains("indicators"))
         {
-            MigrateIndicatorsV3ToV4(config["indicators"]);
+            MigrateIndicatorsV3ToV4(config["indicators"], itemBorder);
         }
-    }
-
-    void MigratePresetV3ToV4(json& config)
-    {
-        // Frame state border overrides became the "simple" border colours
-        if (!config.is_object())
-        {
-            return;
-        }
-
-        json legacyDefault;
-        if (config.contains("colors") && config["colors"].is_object() && config["colors"].contains("border"))
-        {
-            legacyDefault = config["colors"]["border"];
-            config["colors"].erase("border");
-        }
-
-        json simple = json::object();
-        if (!legacyDefault.is_null())
-        {
-            simple["default"] = legacyDefault;
-        }
-
-        json* frameStates = nullptr;
-        if (config.contains("frame-states") && config["frame-states"].is_object())
-        {
-            frameStates = &config["frame-states"];
-        }
-
-        for (const char* state : { "hovered", "selected", "self", "commander" })
-        {
-            if ((nullptr == frameStates) || !frameStates->contains(state) || !(*frameStates)[state].is_object())
-            {
-                continue;
-            }
-
-            json& preset = (*frameStates)[state];
-
-            // An enabled override keeps its colour; otherwise the state shows the default colour
-            const bool isOverride = preset.contains("border-override") && preset["border-override"].is_boolean() && preset["border-override"].get<bool>();
-            const bool hasColour = preset.contains("border") && preset["border"].is_object() && preset["border"].contains("color");
-
-            if (isOverride && hasColour)
-            {
-                simple[state] = preset["border"]["color"];
-            }
-            else if (!legacyDefault.is_null())
-            {
-                simple[state] = legacyDefault;
-            }
-
-            preset.erase("border-override");
-            preset.erase("border");
-        }
-
-        // Self and commander are no longer frame states
-        if (nullptr != frameStates)
-        {
-            frameStates->erase("self");
-            frameStates->erase("commander");
-        }
-
-        if (!config.contains("borders") || !config["borders"].is_object())
-        {
-            config["borders"] = json::object();
-        }
-
-        config["borders"]["simple"] = simple;
     }
 }

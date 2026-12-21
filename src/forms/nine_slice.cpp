@@ -106,14 +106,6 @@ void form_NineSlice(NineSlice_t& nineSlice)
         form_NineSliceSlice("Slice (Right)##NINE_SLICE_RIGHT", nineSlice.sliceRight);
         form_NineSliceSlice("Slice (Bottom)##NINE_SLICE_BOTTOM", nineSlice.sliceBottom);
         form_NineSliceSlice("Slice (Left)##NINE_SLICE_LEFT", nineSlice.sliceLeft);
-        ImGui::SameLine();
-        ImGui::TextDisabled("(?)");
-        ImGui::TooltipGeneric(
-            "The distance, in pixels of the image, from\n" \
-            "each side of the image to the cut. The\n" \
-            "corners are drawn as they are, the edges\n" \
-            "fill the space between them, and the\n" \
-            "centre is not drawn.");
 
         if (ImGui::InputFloat("Scale##NINE_SLICE_SCALE", &nineSlice.scale, 0.25f, 1.0f, "%.2f", ImGuiInputTextFlags_EnterReturnsTrue))
         {
@@ -122,25 +114,8 @@ void form_NineSlice(NineSlice_t& nineSlice)
                 nineSlice.scale = 0.25f;
             }
         }
-        ImGui::SameLine();
-        ImGui::TextDisabled("(?)");
-        ImGui::TooltipGeneric(
-            "The size the border is drawn at. 1.00 draws\n" \
-            "one pixel of the image as one pixel on the\n" \
-            "screen, and is the sharpest.");
 
         ImGui::InputInt("Outset##NINE_SLICE_OUTSET", &nineSlice.outset, 1, 10, ImGuiInputTextFlags_EnterReturnsTrue);
-        ImGui::SameLine();
-        ImGui::TextDisabled("(?)");
-        ImGui::TooltipGeneric(
-            "How far, in pixels, the frame is moved in\n" \
-            "from the edge of the border on every side.\n" \
-            "It does not follow Scale. The border keeps the frame's\n" \
-            "width and height. Set it to the width of a\n" \
-            "transparent margin around the artwork, so\n" \
-            "that the frame lines up with the artwork.\n" \
-            "Negative values draw the border inside the\n" \
-            "frame instead.");
 
         form_NineSliceEdgeMode(nineSlice.edgeMode);
     }
