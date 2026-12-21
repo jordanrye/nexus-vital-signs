@@ -690,18 +690,6 @@ namespace Addon {
                         layout.radial.itemSpacing = 0;
                     }
                 }
-                if (ImGui::InputInt("Item Border##ITEM_BORDER", &layout.itemBorder, 1, 2, ImGuiInputTextFlags_EnterReturnsTrue))
-                {
-                    const float MAX_BORDER = (layout.radial.sectorRadiusOuter - layout.radial.sectorRadiusInner) / 2;
-                    if (layout.itemBorder > MAX_BORDER)
-                    {
-                        layout.itemBorder = MAX_BORDER;
-                    }
-                    else if (layout.itemBorder < 0)
-                    {
-                        layout.itemBorder = 0;
-                    }
-                }
             }
         }
 
@@ -744,17 +732,17 @@ namespace Addon {
                 
                 if (ImGui::InputInt("Spacing (Horizontal)##CELL_SPACING_HORIZONTAL", &layout.grid.spacingHorizontal, 1, 100, ImGuiInputTextFlags_EnterReturnsTrue))
                 {
-                    if (layout.grid.spacingHorizontal < -layout.itemBorder)
+                    if (layout.grid.spacingHorizontal < -layout.grid.playerFrames.borderThickness)
                     {
-                        layout.grid.spacingHorizontal = -layout.itemBorder;
+                        layout.grid.spacingHorizontal = -layout.grid.playerFrames.borderThickness;
                     }
                 }
                 
                 if (ImGui::InputInt("Spacing (Vertical)##CELL_SPACING_VERTICAL", &layout.grid.spacingVertical, 1, 100, ImGuiInputTextFlags_EnterReturnsTrue))
                 {
-                    if (layout.grid.spacingVertical < -layout.itemBorder)
+                    if (layout.grid.spacingVertical < -layout.grid.playerFrames.borderThickness)
                     {
-                        layout.grid.spacingVertical = -layout.itemBorder;
+                        layout.grid.spacingVertical = -layout.grid.playerFrames.borderThickness;
                     }
                 }
             }
@@ -762,25 +750,25 @@ namespace Addon {
             ImGui::TextDisabled("Frame Properties");
             ImGui::Separator();
             {
-                if (ImGui::InputInt("Width##CELL_WIDTH", &layout.grid.cellWidth, 1, 100, ImGuiInputTextFlags_EnterReturnsTrue))
+                if (ImGui::InputInt("Width##CELL_WIDTH", &layout.grid.playerFrames.width, 1, 100, ImGuiInputTextFlags_EnterReturnsTrue))
                 {
-                    if (layout.grid.cellWidth < 0)
+                    if (layout.grid.playerFrames.width < 0)
                     {
-                        layout.grid.cellWidth = 0;
+                        layout.grid.playerFrames.width = 0;
                     }
                 }
-                if (ImGui::InputInt("Height##CELL_HEIGHT", &layout.grid.cellHeight, 1, 100, ImGuiInputTextFlags_EnterReturnsTrue))
+                if (ImGui::InputInt("Height##CELL_HEIGHT", &layout.grid.playerFrames.height, 1, 100, ImGuiInputTextFlags_EnterReturnsTrue))
                 {
-                    if (layout.grid.cellHeight < 0)
+                    if (layout.grid.playerFrames.height < 0)
                     {
-                        layout.grid.cellHeight = 0;
+                        layout.grid.playerFrames.height = 0;
                     }
                 }
-                if (ImGui::InputInt("Rounding##CELL_ROUNDING", &layout.grid.cellRounding, 1, 100, ImGuiInputTextFlags_EnterReturnsTrue))
+                if (ImGui::InputInt("Rounding##CELL_ROUNDING", &layout.grid.playerFrames.rounding, 1, 100, ImGuiInputTextFlags_EnterReturnsTrue))
                 {
-                    if (layout.grid.cellRounding < 0)
+                    if (layout.grid.playerFrames.rounding < 0)
                     {
-                        layout.grid.cellRounding = 0;
+                        layout.grid.playerFrames.rounding = 0;
                     }
                 }
             }
@@ -799,17 +787,18 @@ namespace Addon {
                     layout.grid.playerFrames.borderStyle = borderOptions[bOpt];
                 }
 
-                ImGui::ColorEdit4("Color##GRID_FRAME_BORDER_COLOR", (float*)&layout.grid.playerFrames.borderColor, ImGuiColorEditFlags_AlphaPreviewHalf);
+                ImGui::ColorEdit3("Color##GRID_FRAME_BORDER_COLOR", (float*)&layout.grid.playerFrames.borderColor);
 
                 if (layout.grid.playerFrames.borderStyle == "Textured")
                 {
-                    form_NineSlice(layout.grid.playerFrames.border);
+                    ImGui::SliderFloat("Color Blend##GRID_FRAME_BORDER_COLOR_BLEND", &layout.grid.playerFrames.borderColorBlend, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+                    form_NineSlice(layout.grid.playerFrames.borderNineSlice);
                 }
-                else if (ImGui::InputInt("Thickness##CELL_BORDER", &layout.itemBorder, 1, 100, ImGuiInputTextFlags_EnterReturnsTrue))
+                else if (ImGui::InputInt("Thickness##CELL_BORDER", &layout.grid.playerFrames.borderThickness, 1, 100, ImGuiInputTextFlags_EnterReturnsTrue))
                 {
-                    if (layout.itemBorder < 0)
+                    if (layout.grid.playerFrames.borderThickness < 0)
                     {
-                        layout.itemBorder = 0;
+                        layout.grid.playerFrames.borderThickness = 0;
                     }
                 }
             }
@@ -1426,11 +1415,24 @@ namespace Addon {
                     }
                 }
 
-                ImGui::ColorEdit4("Color##BORDER_COLOR", (float*)&indicator.border.color, ImGuiColorEditFlags_AlphaPreviewHalf);
+                ImGui::ColorEdit3("Color##BORDER_COLOR", (float*)&indicator.border.color);
+
+                // "Default style" follows the style of the indicator's layout
+                bool isTextured = (indicator.border.customStyle == "Textured");
+                if (!isCustomStyle)
+                {
+                    const LayoutConfig_t* layout = g_LayoutManager.GetLayoutFromNodeID(indicator.id);
+                    isTextured = layout && (layout->layout.grid.playerFrames.borderStyle == "Textured");
+                }
+
+                if (isTextured)
+                {
+                    ImGui::SliderFloat("Color Blend##BORDER_COLOR_BLEND", &indicator.border.colorBlend, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+                }
 
                 if (isCustomStyle)
                 {
-                    if (indicator.border.customStyle == "Textured")
+                    if (isTextured)
                     {
                         form_NineSlice(indicator.border.nineSlice);
                     }

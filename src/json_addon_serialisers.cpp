@@ -244,6 +244,7 @@ void dser_BorderIndicator_t(json& object, BorderIndicator_t& border)
     if (!object.is_null())
     {
         dser_ImColor(object["color"], border.color);
+        dser_BasicType(object["color-blend"], border.colorBlend);
         dser_BasicType(object["style"], border.style);
         dser_BasicType(object["custom-style"], border.customStyle);
         dser_BasicType(object["thickness"], border.thickness);
@@ -457,10 +458,15 @@ void dser_PlayerFrameProperties_t(json& object, PlayerFrameProperties_t& propert
 {
     if (!object.is_null())
     {
-        dser_BasicType(object["shroud-mode"], properties.shroudMode);
+        dser_BasicType(object["width"], properties.width);
+        dser_BasicType(object["height"], properties.height);
+        dser_BasicType(object["rounding"], properties.rounding);
         dser_BasicType(object["border-style"], properties.borderStyle);
         dser_ImColor(object["border-color"], properties.borderColor);
-        dser_NineSlice_t(object["border"], properties.border);
+        dser_BasicType(object["border-color-blend"], properties.borderColorBlend);
+        dser_BasicType(object["border-thickness"], properties.borderThickness);
+        dser_NineSlice_t(object["border-nine-slice"], properties.borderNineSlice);
+        dser_BasicType(object["shroud-mode"], properties.shroudMode);
     }
 }
 
@@ -505,9 +511,6 @@ void dser_GridProperties_t(json& object, GridProperties_t& properties)
         dser_BasicType(object["squad-direction"], properties.squadDirection);
         dser_BasicType(object["max-rows"], properties.maxRows);
         dser_BasicType(object["max-columns"], properties.maxColumns);
-        dser_BasicType(object["cell-width"], properties.cellWidth);
-        dser_BasicType(object["cell-height"], properties.cellHeight);
-        dser_BasicType(object["cell-rounding"], properties.cellRounding);
         dser_BasicType(object["spacing-horizontal"], properties.spacingHorizontal);
         dser_BasicType(object["spacing-vertical"], properties.spacingVertical);
         dser_PlayerFrameProperties_t(object["player-frames"], properties.playerFrames);
@@ -536,7 +539,6 @@ void dser_Layout_t(json& object, Layout_t& layout)
         dser_BasicType(object["sort-by"], layout.sortBy);
         dser_GridProperties_t(object["grid"], layout.grid);
         dser_RadialProperties_t(object["radial"], layout.radial);
-        dser_BasicType(object["border"], layout.itemBorder);
     }
 }
 
@@ -753,6 +755,7 @@ json ser_BorderIndicator_t(const BorderIndicator_t& border)
 {
     json object = json::object();
     object["color"] = ser_ImColor(border.color);
+    object["color-blend"] = border.colorBlend;
     object["style"] = border.style;
     object["custom-style"] = border.customStyle;
     object["thickness"] = border.thickness;
@@ -947,10 +950,15 @@ json ser_StylePreset_t(const StylePreset_t& style)
 json ser_PlayerFrameProperties_t(const PlayerFrameProperties_t& properties)
 {
     json object = json::object();
-    object["shroud-mode"] = properties.shroudMode;
+    object["width"] = properties.width;
+    object["height"] = properties.height;
+    object["rounding"] = properties.rounding;
     object["border-style"] = properties.borderStyle;
     object["border-color"] = ser_ImColor(properties.borderColor);
-    object["border"] = ser_NineSlice_t(properties.border);
+    object["border-color-blend"] = properties.borderColorBlend;
+    object["border-thickness"] = properties.borderThickness;
+    object["border-nine-slice"] = ser_NineSlice_t(properties.borderNineSlice);
+    object["shroud-mode"] = properties.shroudMode;
     return object;
 }
 
@@ -993,9 +1001,6 @@ json ser_GridProperties_t(const GridProperties_t& properties)
     object["squad-direction"] = properties.squadDirection;
     object["max-rows"] = properties.maxRows;
     object["max-columns"] = properties.maxColumns;
-    object["cell-width"] = properties.cellWidth;
-    object["cell-height"] = properties.cellHeight;
-    object["cell-rounding"] = properties.cellRounding;
     object["spacing-horizontal"] = properties.spacingHorizontal;
     object["spacing-vertical"] = properties.spacingVertical;
     object["player-frames"] = ser_PlayerFrameProperties_t(properties.playerFrames);
@@ -1022,6 +1027,5 @@ json ser_Layout_t(const Layout_t& layout)
     object["sort-by"] = layout.sortBy;
     object["grid"] = ser_GridProperties_t(layout.grid);
     object["radial"] = ser_RadialProperties_t(layout.radial);
-    object["border"] = layout.itemBorder;
     return object;
 }

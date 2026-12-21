@@ -120,7 +120,7 @@ namespace UI::Colorize {
     }
 
     /* Converts `colour` to HSL from its sRGB values, with the lightness as a
-     * shift from 50%. The alpha is the amount. */
+     * shift from 50%. The alpha is the `blend`, packed by `Begin()`. */
     static Params_t MakeParams(ImU32 colour)
     {
         const ImVec4 rgba = ImGui::ColorConvertU32ToFloat4(colour);
@@ -192,14 +192,17 @@ namespace UI::Colorize {
         isBound = false;
     }
 
-    bool Begin(ImDrawList* const drawList, ImU32 colour)
+    bool Begin(ImDrawList* const drawList, ImU32 colour, float blend)
     {
         if (!Initialise())
         {
             return false;
         }
 
-        drawList->AddCallback(BindCallback, (void*)(uintptr_t)colour);
+        ImColor packedColour(colour);
+        packedColour.Value.w = blend;
+
+        drawList->AddCallback(BindCallback, (void*)(uintptr_t)(ImU32)packedColour);
         return true;
     }
 

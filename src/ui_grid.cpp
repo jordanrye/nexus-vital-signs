@@ -571,8 +571,8 @@ namespace UI::Grid {
             CalcGridDimensions(context.index, gridLayout, rows, columns);
 
             // Convert abstract rows/cols to absolute pixel dimensions
-            float menuWidth = (float)(columns * gridLayout.cellWidth + (columns - 1) * context.layoutConfig->layout.grid.spacingHorizontal);
-            float menuHeight = (float)(rows * gridLayout.cellHeight + (rows - 1) * context.layoutConfig->layout.grid.spacingVertical);
+            float menuWidth = (float)(columns * gridLayout.playerFrames.width + (columns - 1) * context.layoutConfig->layout.grid.spacingHorizontal);
+            float menuHeight = (float)(rows * gridLayout.playerFrames.height + (rows - 1) * context.layoutConfig->layout.grid.spacingVertical);
             
             if (context.layoutConfig->layout.grid.subgroupHeader.position == "Internal")
             {
@@ -1501,7 +1501,7 @@ namespace UI::Grid {
         /* The frame border (see the item loop) */
         const PlayerFrameProperties_t& playerFrames = context.layoutConfig->layout.grid.playerFrames;
         const bool isFrameBorderTextured = (playerFrames.borderStyle == "Textured");
-        const NineSlice_t& frameNineSlice = playerFrames.border;
+        const NineSlice_t& frameNineSlice = playerFrames.borderNineSlice;
 
         /**
          * A textured border does not keep space inside the frame. Instead, an
@@ -1510,29 +1510,29 @@ namespace UI::Grid {
          * the cell's maintains its' width and height. Both depend only on the 
          * style, not on whether the image has loaded.
          */
-        const int frameBorder = isFrameBorderTextured ? 0 : context.layoutConfig->layout.itemBorder;
+        const int frameBorder = isFrameBorderTextured ? 0 : playerFrames.borderThickness;
         const int frameInset = isFrameBorderTextured ? ImMax(0, frameNineSlice.outset) : 0;
 
         /* Frame properties */
         const int frameItemBorder = frameBorder + frameInset;
         CellDrawProperties_t frameDrawProperties;
         frameDrawProperties.size = ImVec2(
-            max(1.0f, static_cast<float>(context.layoutConfig->layout.grid.cellWidth - (2 * frameItemBorder))),
-            max(1.0f, static_cast<float>(context.layoutConfig->layout.grid.cellHeight - (2 * frameItemBorder))));
+            max(1.0f, static_cast<float>(playerFrames.width - (2 * frameItemBorder))),
+            max(1.0f, static_cast<float>(playerFrames.height - (2 * frameItemBorder))));
         frameDrawProperties.padding = _ImVec4(static_cast<float>(frameItemBorder));
         frameDrawProperties.spacing = ImVec2(static_cast<float>(context.layoutConfig->layout.grid.spacingHorizontal + frameItemBorder),
                                              static_cast<float>(context.layoutConfig->layout.grid.spacingVertical + frameItemBorder));
-        frameDrawProperties.rounding = ImMax(context.layoutConfig->layout.grid.cellRounding, context.layoutConfig->layout.grid.cellRounding - frameBorder);
+        frameDrawProperties.rounding = ImMax(playerFrames.rounding, playerFrames.rounding - frameBorder);
 
         /* Frame border properties */
         CellDrawProperties_t borderDrawProperties;
         borderDrawProperties.size = ImVec2(
-            max(1.0f, static_cast<float>(context.layoutConfig->layout.grid.cellWidth - (2 * frameInset))),
-            max(1.0f, static_cast<float>(context.layoutConfig->layout.grid.cellHeight - (2 * frameInset))));
+            max(1.0f, static_cast<float>(playerFrames.width - (2 * frameInset))),
+            max(1.0f, static_cast<float>(playerFrames.height - (2 * frameInset))));
         borderDrawProperties.padding = _ImVec4(static_cast<float>(frameInset));
         borderDrawProperties.spacing = ImVec2(static_cast<float>(context.layoutConfig->layout.grid.spacingHorizontal + frameInset),
                                               static_cast<float>(context.layoutConfig->layout.grid.spacingVertical + frameInset));
-        borderDrawProperties.rounding = context.layoutConfig->layout.grid.cellRounding;
+        borderDrawProperties.rounding = playerFrames.rounding;
 
         /**
          * @note The state for `indexHovered` is reset in `EndGridMenu` because
@@ -1823,7 +1823,7 @@ namespace UI::Grid {
                     ImVec2 cell_p_min = firstCellProps.position;
                     ImVec2 cell_p_max = ImVec2(firstCellProps.position.x + firstCellProps.width, firstCellProps.position.y + firstCellProps.height);
                     ImU32 col = ImColor(255, 255, 255, 255);
-                    float thickness = ImMax(1.0f, (float)context.layoutConfig->layout.itemBorder);
+                    float thickness = ImMax(1.0f, (float)playerFrames.borderThickness);
                     float dashLen = 4.0f;
                     float gapLen = 4.0f;
                     
@@ -1839,7 +1839,7 @@ namespace UI::Grid {
             bool allowDragDrop = Addon::isSquadManagerActive || context.layoutConfig->layout.grid.squadManager.allowDragDropWithoutKeybind;
             if (allowDragDrop && ImGui::BeginDragDropTarget())
             {
-                drawList->AddRectFilled(p_min, p_max, ImColor(255, 255, 255, 64), context.layoutConfig->layout.grid.cellRounding);
+                drawList->AddRectFilled(p_min, p_max, ImColor(255, 255, 255, 64), playerFrames.rounding);
 
                 if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("VS_USER_ID", ImGuiDragDropFlags_AcceptNoDrawDefaultRect))
                 {
@@ -2151,17 +2151,20 @@ namespace UI::Grid {
                 
                 /* Border colour */
                 ImColor borderColour = playerFrames.borderColor;
+                float borderColourBlend = playerFrames.borderColorBlend;
                 bool isBorderTextured = isFrameBorderTextured;
                 const NineSlice_t* borderNineSlice = &frameNineSlice;
                 Texture borderTexture = frameNineSliceTexture;
                 int solidBorderWidth = frameBorder;
 
-                /* Border indicator's colour is always used, as well as its 
-                 * style if it has a custom one. A custom style only changes how 
-                 * the border is drawn; never the frame's size or spacing. */
+                /* Border indicator's colour and blend are always used, as well
+                 * as its style if it has a custom one. A custom style only 
+                 * changes how the border is drawn; it does not modify the frame
+                 * size or spacing. */
                 if (borderIndicator)
                 {
                     borderColour = borderIndicator->border.color;
+                    borderColourBlend = borderIndicator->border.colorBlend;
 
                     if (borderIndicator->border.style == "Custom style")
                     {
@@ -2360,7 +2363,7 @@ namespace UI::Grid {
                 {
                     const ImVec2 border_p_min(borderProps.position.x, borderProps.position.y);
                     const ImVec2 border_p_max(borderProps.position.x + borderProps.width, borderProps.position.y + borderProps.height);
-                    const bool isColorized = (borderTexture.Resource != nullptr) && UI::Colorize::Begin(drawList, borderColour);
+                    const bool isColorized = (borderTexture.Resource != nullptr) && UI::Colorize::Begin(drawList, borderColour, borderColourBlend);
                     const bool isDrawn = UI::DrawNineSliceBorder(drawList, border_p_min, border_p_max, *borderNineSlice, borderTexture);
                     if (isColorized)
                     {

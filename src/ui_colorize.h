@@ -16,12 +16,13 @@ namespace UI::Colorize {
      *
      * @param[inout] drawList The draw list the images are added to. A callback
      * that binds the colorize shader is appended to it.
-     * @param[in] colour The colorize colour. Its alpha defines how much of the
-     * colorized pixel to use.
+     * @param[in] colour The colorize colour. Its alpha is ignored.
+     * @param[in] blend How much of the colorized pixel to use, from 0 (the
+     * original image) to 1 (fully colorized).
      *
      * @return True if successfully begun.
      */
-    bool Begin(ImDrawList* const drawList, ImU32 colour);
+    bool Begin(ImDrawList* const drawList, ImU32 colour, float blend);
 
     /**
      * @brief Restores ImGui's default rendering after `Begin()`.

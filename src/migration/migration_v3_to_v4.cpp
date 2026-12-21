@@ -52,6 +52,12 @@ namespace Migration
             border["style"] = "Custom style";
             border["custom-style"] = "Simple";
         }
+
+        // Border colours no longer have an alpha, so make them all opaque
+        if (border.contains("color") && border["color"].is_array() && (border["color"].size() == 4))
+        {
+            border["color"][3] = 1.0f;
+        }
     }
 
     static void MigrateIndicatorsV3ToV4(json& indicators, int itemBorder)
@@ -109,16 +115,48 @@ namespace Migration
         }
     }
 
+    static void MoveKey(json& from, const std::string& fromKey, json& to, const std::string& toKey)
+    {
+        if (from.contains(fromKey))
+        {
+            to[toKey] = from[fromKey];
+            from.erase(fromKey);
+        }
+    }
+
+    static void MigrateFramePropertiesV3ToV4(json& layout, int itemBorder)
+    {
+        // The frame's size and rounding moved from "grid" to "player-frames",
+        // as did the border thickness from "layout". Radial layouts shared the
+        // thickness, but never used it.
+        json& grid = layout["grid"];
+        if (grid.is_null() || grid.is_object())
+        {
+            json& playerFrames = grid["player-frames"];
+            if (playerFrames.is_null() || playerFrames.is_object())
+            {
+                MoveKey(grid, "cell-width", playerFrames, "width");
+                MoveKey(grid, "cell-height", playerFrames, "height");
+                MoveKey(grid, "cell-rounding", playerFrames, "rounding");
+                playerFrames["border-thickness"] = itemBorder;
+            }
+        }
+
+        layout.erase("border");
+    }
+
     void MigrateLayoutV3ToV4(json& config)
     {
         int itemBorder = 1; // The default when a layout does not set it
         if (config.contains("layout") && config["layout"].is_object())
         {
-            const json& layout = config["layout"];
+            json& layout = config["layout"];
             if (layout.contains("border") && layout["border"].is_number_integer())
             {
                 itemBorder = layout["border"].get<int>();
             }
+
+            MigrateFramePropertiesV3ToV4(layout, itemBorder);
         }
 
         if (config.contains("indicators"))

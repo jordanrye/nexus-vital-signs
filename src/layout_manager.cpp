@@ -384,16 +384,16 @@ static LayoutConfig_t GetDefaultGridLayout()
     layout.layout.grid.maxRows = 5;
     layout.layout.grid.maxColumns = 10;
     // Frame Properties
-    layout.layout.grid.cellWidth = 180;
-    layout.layout.grid.cellHeight = 100;
-    layout.layout.grid.cellRounding = 4;
-    layout.layout.itemBorder = 1;
+    layout.layout.grid.playerFrames.width = 180;
+    layout.layout.grid.playerFrames.height = 100;
+    layout.layout.grid.playerFrames.rounding = 4;
     layout.layout.grid.spacingHorizontal = 4;
     layout.layout.grid.spacingVertical = 4;
 
     // Border Properties
     layout.layout.grid.playerFrames.borderStyle = "Simple";
     layout.layout.grid.playerFrames.borderColor = ImColor(0, 0, 0);
+    layout.layout.grid.playerFrames.borderThickness = 1;
 
     // Add a default group of borders. The last triggered border is used, so
     // these are in order of precedence, from lowest to highest.
@@ -403,8 +403,8 @@ static LayoutConfig_t GetDefaultGridLayout()
     bordersIndicator.name = "Borders";
     bordersIndicator.type = "Group";
     bordersIndicator.group.trigger.category = "<Inherit From Parent>";
-    bordersIndicator.group.indicators.push_back(CreateBorderIndicator("Commander Border", "Party/Squad Roles", "Commander", ImColor(255, 255, 255)));
-    bordersIndicator.group.indicators.push_back(CreateBorderIndicator("Self Border", "Party/Squad Roles", "Self", ImColor(255, 255, 255)));
+    bordersIndicator.group.indicators.push_back(CreateBorderIndicator("Commander", "Party/Squad Roles", "Commander", ImColor(255, 255, 255)));
+    bordersIndicator.group.indicators.push_back(CreateBorderIndicator("Self", "Party/Squad Roles", "Self", ImColor(255, 255, 255)));
     layout.indicators.push_back(bordersIndicator);
 
     // Add a default indicator for character name.

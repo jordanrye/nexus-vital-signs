@@ -156,7 +156,8 @@ struct NineSlice_t
 
 struct BorderIndicator_t
 {
-    ImColor color = ImColor(255, 255, 255, 255);
+    ImColor color = ImColor(255, 255, 255);
+    float colorBlend = 1.0f; /* Tint strength for "Textured" borders [0, 1]. */
 
     std::string style = "Default style";
     std::string customStyle = "Simple";
@@ -285,11 +286,20 @@ struct Indicator_t
 
 struct PlayerFrameProperties_t
 {
-    std::string shroudMode = "Default";
+    /* Shape */
+    int width = 200;
+    int height = 60;
+    int rounding = 4;
 
+    /* Border */
     std::string borderStyle = "Simple";
-    ImColor borderColor = ImColor(0, 0, 0, 255);
-    NineSlice_t border; /* Used for "Textured" borders. */
+    ImColor borderColor = ImColor(0, 0, 0);
+    float borderColorBlend = 0.0f; /* Tint strength for "Textured" borders [0, 1]. */
+    int borderThickness = 1; /* Used for "Simple" borders. */
+    NineSlice_t borderNineSlice; /* Used for "Textured" borders. */
+
+    /* Advanced */
+    std::string shroudMode = "Default";
 };
 
 struct SubgroupHeaderProperties_t
@@ -326,9 +336,6 @@ struct GridProperties_t
     std::string squadDirection = "Top-to-bottom";
     int maxRows = 5;
     int maxColumns = 10;
-    int cellWidth = 200;
-    int cellHeight = 60;
-    int cellRounding = 4;
     int spacingVertical = 4;
     int spacingHorizontal = 4;
     PlayerFrameProperties_t playerFrames;
@@ -351,7 +358,6 @@ struct Layout_t
     std::string sortBy = "Default";
     GridProperties_t grid;
     RadialProperties_t radial;
-    int itemBorder = 1;
 };
 
 struct LayoutConfig_t
