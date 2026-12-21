@@ -349,7 +349,7 @@ namespace UI::Widget {
                 }
             }
 
-            /* Settings popup, closes when clicking elsewhere */
+            /* Settings popup */
             if (ImGui::BeginPopup(POPUP_GROUP_SETTINGS))
             {
                 styleScope.ApplyFontScale();
@@ -382,7 +382,6 @@ namespace UI::Widget {
                             if (GroupIconButton("##CreateSquad", EGroupIcon::Squad, isParty ? "Convert to Squad" : "Create Squad"))
                             {
                                 VitalsData->createSquad(false);
-                                ImGui::CloseCurrentPopup();
                             }
                         }
 
@@ -391,7 +390,6 @@ namespace UI::Widget {
                         if (GroupIconButton("##CreateRaidSquad", EGroupIcon::Raid, isParty ? "Convert to Raid Squad" : "Create Raid Squad"))
                         {
                             VitalsData->createSquad(true);
-                            ImGui::CloseCurrentPopup();
                         }
                     }
 
@@ -402,7 +400,6 @@ namespace UI::Widget {
                         if (GroupIconButton("##Mentor", EGroupIcon::Mentor, "Mentor"))
                         {
                             VitalsData->toggleMentor();
-                            ImGui::CloseCurrentPopup();
                         }
                     }
 
@@ -421,7 +418,6 @@ namespace UI::Widget {
                         if (GroupIconButton("##ConvertToSquad", EGroupIcon::Squad, "Convert to Squad"))
                         {
                             VitalsData->setSquadRaidMode(false);
-                            ImGui::CloseCurrentPopup();
                         }
                     }
                     else if (isOpenWorld && (squadMemberCount <= RAID_SQUAD_CAPACITY))
@@ -431,7 +427,6 @@ namespace UI::Widget {
                         if (GroupIconButton("##ConvertToRaidSquad", EGroupIcon::Raid, "Convert to Raid Squad"))
                         {
                             VitalsData->setSquadRaidMode(true);
-                            ImGui::CloseCurrentPopup();
                         }
                     }
                 }
@@ -443,7 +438,6 @@ namespace UI::Widget {
                     if (GroupIconButton("##TakeCommand", groupIcon, isRaidSquad ? "Take Command of Raid Squad" : "Take Command of Squad"))
                     {
                         VitalsData->takeCommand();
-                        ImGui::CloseCurrentPopup();
                     }
                 }
 
@@ -454,7 +448,6 @@ namespace UI::Widget {
                     if (GroupIconButton("##LeaveGroup", EGroupIcon::Leave, isSquad ? "Leave Squad" : "Leave Party"))
                     {
                         VitalsData->leaveGroup();
-                        ImGui::CloseCurrentPopup();
                     }
                 }
 
@@ -652,7 +645,9 @@ namespace UI::Widget {
 
         const StyleScope styleScope(StylePresets.groupRequests);
 
-        if (ImGui::Begin("Group Requests##VitalSignsGroupRequestsWidget", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoCollapse))
+        /* Don't let this window take focus on appearing, otherwise it would
+         * close the group settings popup (e.g., after sending an invite). */
+        if (ImGui::Begin("Group Requests##VitalSignsGroupRequestsWidget", nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoFocusOnAppearing))
         {
             styleScope.ApplyFontScale();
 

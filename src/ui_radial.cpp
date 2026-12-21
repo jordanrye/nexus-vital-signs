@@ -194,7 +194,7 @@ namespace UI::Radial {
             context.isActive = isActive;
             context.isClose = false;
 
-            if (ImGui::Begin("##HealingRadial", nullptr, ImGuiWindowFlags_NoTitleBar|ImGuiWindowFlags_NoBackground|ImGuiWindowFlags_NoResize|ImGuiWindowFlags_NoMove|ImGuiWindowFlags_NoCollapse))
+            if (ImGui::Begin("##HealingRadial", nullptr, ImGuiWindowFlags_NoTitleBar|ImGuiWindowFlags_NoBackground|ImGuiWindowFlags_NoResize|ImGuiWindowFlags_NoMove|ImGuiWindowFlags_NoCollapse|ImGuiWindowFlags_NoFocusOnAppearing))
             {
                 if (!context.isActive)
                 {
