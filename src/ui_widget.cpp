@@ -9,6 +9,7 @@
 #include "imgui/imgui_internal.h"
 
 #include "resource.h"
+#include "settings.h"
 #include "shared.h"
 #include "ui_common.h"
 
@@ -152,8 +153,8 @@ namespace UI::Widget {
         drawList->AddImage(texture->Resource, imageMin, ImVec2(imageMin.x + size.x, imageMin.y + size.y), uvMin, uvMax);
     }
 
-    /* Draws the game's icon for the tag, or a placeholder while it is loading or
-     * if the game's textures could not be found */
+    /* Draws the game's icon for the tag, or a placeholder while it is loading
+     * or if the game's textures could not be found. */
     static void DrawCommanderTag(ImDrawList* drawList, const VitalSignsDataLink::ECommanderTag tag, const ImVec2& min, const float side)
     {
         const Texture texture = VitalsData->getCommanderTagTexture(tag);
@@ -181,8 +182,156 @@ namespace UI::Widget {
 
     static float GetComboWidth(const int strLen)
     {
-        float arrowButtonWidth = ImGui::GetFrameHeight(); /* button is square */
+        float arrowButtonWidth = ImGui::GetFrameHeight(); /* Button is square */
         return GetInputWidth(strLen) + arrowButtonWidth;
+    }
+
+    /* Layout and visibility of the player frames for the current group type.
+     * Shares its settings with the "General" options tab. */
+    static void RenderFrameSettings(const VitalSignsDataLink::EGroupType groupType, const StyleScope& styleScope)
+    {
+        const int SUBGROUP_TOGGLES_PER_ROW = 5;
+
+        std::string* selectedLayout = nullptr;
+        bool* isHiddenSelf = nullptr;
+        bool* isHiddenOtherSubgroups = nullptr; /* Parties have no subgroups. */
+        std::vector<int>* hiddenSubgroups = nullptr;
+
+        switch (groupType)
+        {
+            case VitalSignsDataLink::EGroupType::Party:
+                selectedLayout = &ConfigGeneral.partyLayout;
+                isHiddenSelf = &ConfigGeneral.isHiddenSelfParty;
+                break;
+            case VitalSignsDataLink::EGroupType::Squad10:
+                selectedLayout = &ConfigGeneral.raidLayout;
+                isHiddenSelf = &ConfigGeneral.isHiddenSelfRaid;
+                isHiddenOtherSubgroups = &ConfigGeneral.isHiddenSubgroupsRaid;
+                hiddenSubgroups = &ConfigGeneral.hiddenSubgroupsRaid;
+                break;
+            case VitalSignsDataLink::EGroupType::Squad50:
+                selectedLayout = &ConfigGeneral.squadLayout;
+                isHiddenSelf = &ConfigGeneral.isHiddenSelfSquad;
+                isHiddenOtherSubgroups = &ConfigGeneral.isHiddenSubgroupsSquad;
+                hiddenSubgroups = &ConfigGeneral.hiddenSubgroupsSquad;
+                break;
+            default:
+                return;
+        }
+
+        bool isChanged = false;
+
+        /* Layout */
+        std::vector<std::string> layoutNames = { "" };
+        for (const auto& layout : g_LayoutManager.GetAllLayouts())
+        {
+            layoutNames.push_back(layout.second.name);
+        }
+
+        ImGui::Text("Layout");
+        ImGui::SetNextItemWidth(GetComboWidth(PANEL_TEXT_BOX_LENGTH));
+
+        if (ImGui::BeginCombo("##Layout", selectedLayout->c_str()))
+        {
+            styleScope.ApplyFontScale();
+
+            for (const std::string& layoutName : layoutNames)
+            {
+                const bool isSelected = (*selectedLayout == layoutName);
+
+                if (ImGui::Selectable(layoutName.c_str(), isSelected))
+                {
+                    *selectedLayout = layoutName;
+                    isChanged = true;
+                }
+
+                if (isSelected)
+                {
+                    ImGui::SetItemDefaultFocus();
+                }
+            }
+
+            ImGui::EndCombo();
+        }
+
+        isChanged |= ImGui::Checkbox("Hide self", isHiddenSelf);
+
+        if (isHiddenOtherSubgroups && hiddenSubgroups)
+        {
+            if (ImGui::Checkbox("Hide other subgroups", isHiddenOtherSubgroups))
+            {
+                /* Every subgroup is visible again once this is deselected */
+                hiddenSubgroups->clear();
+                isChanged = true;
+            }
+
+            /* Subgroups with players in them */
+            std::vector<int> activeSubgroups;
+            for (const auto& subgroup : VitalsData->getUsers())
+            {
+                if (!subgroup.second.empty())
+                {
+                    activeSubgroups.push_back(subgroup.first);
+                }
+            }
+
+            /* Calculatyed every frame so that the subgroup toggles follow the 
+             * client between subgroups while other subgroups are hidden. */
+            const int clientSubgroup = VitalsData->getUserData(VitalsData->getClientId()).SubgroupId;
+            auto isSubgroupVisible = [&](const int subgroup)
+            {
+                if (*isHiddenOtherSubgroups)
+                {
+                    return (subgroup == clientSubgroup);
+                }
+
+                return std::find(hiddenSubgroups->begin(), hiddenSubgroups->end(), subgroup) == hiddenSubgroups->end();
+            };
+
+            ImGui::Text("Visible subgroups");
+
+            for (size_t i = 0; i < activeSubgroups.size(); i++)
+            {
+                const int subgroup = activeSubgroups[i];
+                bool isVisible = isSubgroupVisible(subgroup);
+
+                if ((i % SUBGROUP_TOGGLES_PER_ROW) != 0)
+                {
+                    ImGui::SameLine();
+                }
+
+                ImGui::PushID(subgroup);
+
+                if (ImGui::Checkbox(std::to_string(subgroup + 1).c_str(), &isVisible))
+                {
+                    /* Switch to individual toggles, starting from what is 
+                     * currently visible. */
+                    if (*isHiddenOtherSubgroups)
+                    {
+                        hiddenSubgroups->clear();
+                        std::copy_if(activeSubgroups.begin(), activeSubgroups.end(), std::back_inserter(*hiddenSubgroups),
+                                     [clientSubgroup](const int other) { return other != clientSubgroup; });
+                        *isHiddenOtherSubgroups = false;
+                        isChanged = true;
+                    }
+
+                    hiddenSubgroups->erase(std::remove(hiddenSubgroups->begin(), hiddenSubgroups->end(), subgroup), hiddenSubgroups->end());
+
+                    if (!isVisible)
+                    {
+                        hiddenSubgroups->push_back(subgroup);
+                    }
+                }
+
+                ImGui::PopID();
+            }
+        }
+
+        /* The options tab only saves while it is open */
+        if (isChanged)
+        {
+            Settings::SaveSettings();
+        }
     }
 
     /* Group widget, laid out after the native party/squad bar. Quick actions
@@ -569,6 +718,13 @@ namespace UI::Widget {
                             ImGui::EndCombo();
                         }
                     }
+                }
+
+                /* (d) Player frame settings */
+                if (isParty || isSquad)
+                {
+                    beginPopupSection();
+                    RenderFrameSettings(groupType, styleScope);
                 }
 
                 ImGui::EndPopup();

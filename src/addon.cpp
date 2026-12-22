@@ -1,5 +1,6 @@
 #include "addon.h"
 
+#include <algorithm>
 #include <functional>
 #include <map>
 #include <string>
@@ -175,7 +176,6 @@ namespace Addon {
                 }
                 activeLayoutName = ConfigGeneral.partyLayout;
                 hideSelf = ConfigGeneral.isHiddenSelfParty;
-                activeHiddenSubgroups = &ConfigGeneral.hiddenSubgroupsParty;
                 break;
             case VitalSignsDataLink::EGroupType::Squad10:
                 if (IsFrameHidden(ConfigGeneral.raidVisibility))
@@ -221,6 +221,13 @@ namespace Addon {
             return; // No active layout found, nothing to render
         }
 
+        /* "Hide other subgroups" overrides the individual subgroup toggles, so
+         * the client's own subgroup is always visible while it is active */
+        if (hideSubgroups)
+        {
+            activeHiddenSubgroups = nullptr;
+        }
+
         if ("Grid" == activeLayout->layout.type)
         {
             if (UI::Grid::BeginGridMenu("VitalSigns##Grid", *activeLayout, ColourPresets, activeHiddenSubgroups, true /** TODO: isInCombat() */))
@@ -264,6 +271,13 @@ namespace Addon {
                 for (const auto &subgroup : VitalsData->getUsers())
                 {
                     if (hideSubgroups && subgroup.first != clientSubgroupId)
+                    {
+                        continue;
+                    }
+
+                    /* Grid checks this in `GridMenuItem`, as the Squad Manager
+                     * shows hidden subgroups. */
+                    if (activeHiddenSubgroups && std::find(activeHiddenSubgroups->begin(), activeHiddenSubgroups->end(), subgroup.first) != activeHiddenSubgroups->end())
                     {
                         continue;
                     }
@@ -366,7 +380,11 @@ namespace Addon {
             form_SelectLayout(layoutNames, ConfigGeneral.raidLayout);
             form_Visibility(ConfigGeneral.raidVisibility);
             ImGui::Checkbox("Hide self", &ConfigGeneral.isHiddenSelfRaid);
-            ImGui::Checkbox("Hide other subgroups", &ConfigGeneral.isHiddenSubgroupsRaid);
+            if (ImGui::Checkbox("Hide other subgroups", &ConfigGeneral.isHiddenSubgroupsRaid))
+            {
+                /* Every subgroup is visible again once this is deselected */
+                ConfigGeneral.hiddenSubgroupsRaid.clear();
+            }
         }
         ImGui::PopID();
 
@@ -377,7 +395,11 @@ namespace Addon {
             form_SelectLayout(layoutNames, ConfigGeneral.squadLayout);
             form_Visibility(ConfigGeneral.squadVisibility);
             ImGui::Checkbox("Hide self", &ConfigGeneral.isHiddenSelfSquad);
-            ImGui::Checkbox("Hide other subgroups", &ConfigGeneral.isHiddenSubgroupsSquad);
+            if (ImGui::Checkbox("Hide other subgroups", &ConfigGeneral.isHiddenSubgroupsSquad))
+            {
+                /* Every subgroup is visible again once this is deselected */
+                ConfigGeneral.hiddenSubgroupsSquad.clear();
+            }
         }
         ImGui::PopID();
 
