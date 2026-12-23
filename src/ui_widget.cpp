@@ -186,12 +186,132 @@ namespace UI::Widget {
         return GetInputWidth(strLen) + arrowButtonWidth;
     }
 
+    /* Subgroups with players in them */
+    static std::vector<int> GetActiveSubgroups()
+    {
+        std::vector<int> activeSubgroups;
+
+        for (const auto& subgroup : VitalsData->getUsers())
+        {
+            if (!subgroup.second.empty())
+            {
+                activeSubgroups.push_back(subgroup.first);
+            }
+        }
+
+        return activeSubgroups;
+    }
+
+    /* A strip of toggles, one per subgroup, sharing one frame as tall as a
+     * checkbox or combo. Every cell is wide enough for two digits, so the
+     * cells line up whatever the subgroup numbers. Subgroups that are off are
+     * dimmed and struck through. The tooltips take the subgroup number.
+     * Returns the subgroup that was clicked, or -1. */
+    static int SubgroupToggles(const char* id, const std::vector<int>& subgroups, const std::vector<bool>& isOn,
+                               const char* tooltipOn, const char* tooltipOff)
+    {
+        int pressedSubgroup = -1;
+
+        if (subgroups.empty())
+        {
+            return pressedSubgroup;
+        }
+
+        const ImGuiStyle& style = ImGui::GetStyle();
+        const ImVec2 cellSize(
+            (std::max)(ImGui::GetFrameHeight(), ImGui::CalcTextSize("00").x + (style.FramePadding.x * 2.0f)),
+            ImGui::GetFrameHeight());
+        const int cellCount = static_cast<int>(subgroups.size());
+        const ImVec2 frameMin = ImGui::GetCursorScreenPos();
+        const ImVec2 frameMax(frameMin.x + (cellSize.x * cellCount), frameMin.y + cellSize.y);
+        ImDrawList* drawList = ImGui::GetWindowDrawList();
+
+        ImGui::RenderFrame(frameMin, frameMax, ImGui::GetColorU32(ImGuiCol_FrameBg), false, style.FrameRounding);
+
+        ImGui::PushID(id);
+
+        for (int i = 0; i < cellCount; i++)
+        {
+            const int subgroup = subgroups[i];
+            const bool isCellOn = isOn[i];
+
+            /* Subgroup IDs start from 0, but are numbered from 1 in the UI */
+            const std::string label = std::to_string(subgroup + 1);
+
+            if (i > 0)
+            {
+                ImGui::SameLine(0.0f, 0.0f);
+            }
+
+            ImGui::PushID(subgroup);
+            if (ImGui::InvisibleButton("##SubgroupToggle", cellSize))
+            {
+                pressedSubgroup = subgroup;
+            }
+            ImGui::PopID();
+
+            const ImVec2 cellMin = ImGui::GetItemRectMin();
+            const ImVec2 cellMax = ImGui::GetItemRectMax();
+
+            /* Hovered and held cells are filled like a frame, rounded only at the ends of the strip */
+            if (ImGui::IsItemHovered())
+            {
+                ImDrawCornerFlags corners = ImDrawCornerFlags_None;
+                if (i == 0) { corners |= ImDrawCornerFlags_Left; }
+                if (i == (cellCount - 1)) { corners |= ImDrawCornerFlags_Right; }
+
+                drawList->AddRectFilled(cellMin, cellMax, ImGui::GetColorU32(ImGui::IsItemActive() ? ImGuiCol_FrameBgActive : ImGuiCol_FrameBgHovered), style.FrameRounding, corners);
+                ImGui::SetTooltip(isCellOn ? tooltipOn : tooltipOff, subgroup + 1);
+            }
+
+            /* Number, struck through while off */
+            const ImVec2 textSize = ImGui::CalcTextSize(label.c_str());
+            const ImVec2 textMin(
+                IM_FLOOR(cellMin.x + ((cellSize.x - textSize.x) * 0.5f)),
+                IM_FLOOR(cellMin.y + ((cellSize.y - textSize.y) * 0.5f)));
+            const ImVec2 textMax(textMin.x + textSize.x, textMin.y + textSize.y);
+
+            drawList->AddText(ImGui::GetFont(), ImGui::GetFontSize(), textMin, ImGui::GetColorU32(isCellOn ? ImGuiCol_Text : ImGuiCol_TextDisabled), label.c_str());
+
+            /* The slash is 45 degrees and is the same length on every number, 
+             * centred on the text. It reaches roughly the digits' height, not 
+             * the full line height, which includes the font's spacing. */
+            if (!isCellOn)
+            {
+                const ImVec2 textCentre((textMin.x + textMax.x) * 0.5f, (textMin.y + textMax.y) * 0.5f);
+                const float reach = IM_FLOOR(textSize.y * 0.4f);
+
+                drawList->AddLine(
+                    ImVec2(textCentre.x - reach, textCentre.y + reach),
+                    ImVec2(textCentre.x + reach, textCentre.y - reach),
+                    ImGui::GetColorU32(ImGuiCol_TextDisabled));
+            }
+
+            /* Divider before every cell but the first, inset like the text */
+            if (i > 0)
+            {
+                drawList->AddLine(
+                    ImVec2(cellMin.x, cellMin.y + style.FramePadding.y),
+                    ImVec2(cellMin.x, cellMax.y - style.FramePadding.y),
+                    ImGui::GetColorU32(ImGuiCol_Separator));
+            }
+        }
+
+        ImGui::PopID();
+
+        /* Border drawn last, so the hovered fill doesn't cover it */
+        if (style.FrameBorderSize > 0.0f)
+        {
+            ImGui::RenderFrameBorder(frameMin, frameMax, style.FrameRounding);
+        }
+
+        return pressedSubgroup;
+    }
+
     /* Layout and visibility of the player frames for the current group type.
      * Shares its settings with the "General" options tab. */
     static void RenderFrameSettings(const VitalSignsDataLink::EGroupType groupType, const StyleScope& styleScope)
     {
-        const int SUBGROUP_TOGGLES_PER_ROW = 5;
-
         std::string* selectedLayout = nullptr;
         bool* isHiddenSelf = nullptr;
         bool* isHiddenOtherSubgroups = nullptr; /* Parties have no subgroups. */
@@ -265,15 +385,7 @@ namespace UI::Widget {
                 isChanged = true;
             }
 
-            /* Subgroups with players in them */
-            std::vector<int> activeSubgroups;
-            for (const auto& subgroup : VitalsData->getUsers())
-            {
-                if (!subgroup.second.empty())
-                {
-                    activeSubgroups.push_back(subgroup.first);
-                }
-            }
+            const std::vector<int> activeSubgroups = GetActiveSubgroups();
 
             /* Calculatyed every frame so that the subgroup toggles follow the 
              * client between subgroups while other subgroups are hidden. */
@@ -288,42 +400,37 @@ namespace UI::Widget {
                 return std::find(hiddenSubgroups->begin(), hiddenSubgroups->end(), subgroup) == hiddenSubgroups->end();
             };
 
+            std::vector<bool> isVisible;
+            for (const int subgroup : activeSubgroups)
+            {
+                isVisible.push_back(isSubgroupVisible(subgroup));
+            }
+
             ImGui::Text("Visible subgroups");
 
-            for (size_t i = 0; i < activeSubgroups.size(); i++)
+            const int pressedSubgroup = SubgroupToggles("##VisibleSubgroups", activeSubgroups, isVisible, "Hide subgroup %d", "Show subgroup %d");
+
+            if (pressedSubgroup >= 0)
             {
-                const int subgroup = activeSubgroups[i];
-                bool isVisible = isSubgroupVisible(subgroup);
+                const bool wasVisible = isSubgroupVisible(pressedSubgroup);
 
-                if ((i % SUBGROUP_TOGGLES_PER_ROW) != 0)
+                /* Switch to individual toggles, starting from what is
+                 * currently visible. */
+                if (*isHiddenOtherSubgroups)
                 {
-                    ImGui::SameLine();
+                    hiddenSubgroups->clear();
+                    std::copy_if(activeSubgroups.begin(), activeSubgroups.end(), std::back_inserter(*hiddenSubgroups),
+                                 [clientSubgroup](const int other) { return other != clientSubgroup; });
+                    *isHiddenOtherSubgroups = false;
+                    isChanged = true;
                 }
 
-                ImGui::PushID(subgroup);
+                hiddenSubgroups->erase(std::remove(hiddenSubgroups->begin(), hiddenSubgroups->end(), pressedSubgroup), hiddenSubgroups->end());
 
-                if (ImGui::Checkbox(std::to_string(subgroup + 1).c_str(), &isVisible))
+                if (wasVisible)
                 {
-                    /* Switch to individual toggles, starting from what is 
-                     * currently visible. */
-                    if (*isHiddenOtherSubgroups)
-                    {
-                        hiddenSubgroups->clear();
-                        std::copy_if(activeSubgroups.begin(), activeSubgroups.end(), std::back_inserter(*hiddenSubgroups),
-                                     [clientSubgroup](const int other) { return other != clientSubgroup; });
-                        *isHiddenOtherSubgroups = false;
-                        isChanged = true;
-                    }
-
-                    hiddenSubgroups->erase(std::remove(hiddenSubgroups->begin(), hiddenSubgroups->end(), subgroup), hiddenSubgroups->end());
-
-                    if (!isVisible)
-                    {
-                        hiddenSubgroups->push_back(subgroup);
-                    }
+                    hiddenSubgroups->push_back(pressedSubgroup);
                 }
-
-                ImGui::PopID();
             }
         }
 
@@ -613,10 +720,31 @@ namespace UI::Widget {
                 {
                     beginPopupSection();
 
-                    bool isSubgroupsLocked = squadSettings.IsSubgroupsLocked;
-                    if (ImGui::Checkbox("Lock All Subgroups", &isSubgroupsLocked))
+                    bool isSubgroupLockedAll = squadSettings.IsSubgroupLockedAll;
+                    if (ImGui::Checkbox("Lock All Subgroups", &isSubgroupLockedAll))
                     {
-                        VitalsData->setSquadSubgroupsLocked(isSubgroupsLocked);
+                        VitalsData->setSquadSubgroupLockedAll(isSubgroupLockedAll);
+                    }
+
+                    /* Individual subgroup locks, as read back from the game */
+                    const std::vector<int> activeSubgroups = GetActiveSubgroups();
+                    std::vector<bool> isLocked;
+                    for (const int subgroup : activeSubgroups)
+                    {
+                        const bool isValidSubgroup = (subgroup >= VitalSignsDataLink::SQUAD_SUBGROUP_ID_MIN) && (subgroup <= VitalSignsDataLink::SQUAD_SUBGROUP_ID_MAX);
+                        isLocked.push_back(isValidSubgroup && squadSettings.IsSubgroupLocked[subgroup]);
+                    }
+
+                    ImGui::Text("Locked subgroups");
+
+                    const int pressedSubgroup = SubgroupToggles("##LockedSubgroups", activeSubgroups, isLocked, "Unlock subgroup %d", "Lock subgroup %d");
+
+                    if (pressedSubgroup >= 0)
+                    {
+                        const auto it = std::find(activeSubgroups.begin(), activeSubgroups.end(), pressedSubgroup);
+                        const bool wasLocked = isLocked[static_cast<size_t>(std::distance(activeSubgroups.begin(), it))];
+
+                        VitalsData->setSquadSubgroupLocked(static_cast<VitalSignsDataLink::SubgroupId_t>(pressedSubgroup), !wasLocked);
                     }
 
                     bool isAllowInvites = squadSettings.IsAllowInvites;

@@ -1557,7 +1557,7 @@ namespace UI::Grid {
         }
         
         auto getSubgroupId = [&](int idx) -> VitalSignsDataLink::SubgroupId_t {
-            return (idx == newGroupIndex) ? static_cast<VitalSignsDataLink::SubgroupId_t>(-1) : context.userData[idx * cellDirectionMax].SubgroupId;
+            return (idx == newGroupIndex) ? VitalSignsDataLink::SQUAD_SUBGROUP_ID_NEXT : context.userData[idx * cellDirectionMax].SubgroupId;
         };
 
         /* Draw drop targets and highlights */
@@ -1606,9 +1606,9 @@ namespace UI::Grid {
         ImFont* activeFont = font ? font : ImGui::GetFont();
         
         ImVec2 max_text_size = ImVec2(0.0f, 0.0f);
-        for (int i = 1; i <= 15; i++)
+        for (int subgroupId = VitalSignsDataLink::SQUAD_SUBGROUP_ID_MIN; subgroupId <= VitalSignsDataLink::SQUAD_SUBGROUP_ID_MAX; subgroupId++)
         {
-            ImVec2 s = activeFont->CalcTextSizeA(effectiveFontSize, FLT_MAX, 0.0f, std::to_string(i).c_str());
+            ImVec2 s = activeFont->CalcTextSizeA(effectiveFontSize, FLT_MAX, 0.0f, std::to_string(subgroupId + 1).c_str());
             max_text_size.x = ImMax(max_text_size.x, s.x);
             max_text_size.y = ImMax(max_text_size.y, s.y);
         }
@@ -1655,7 +1655,7 @@ namespace UI::Grid {
                 showHeader = ImGui::IsMouseHoveringRect(p_min, p_max, false);
             }
 
-            if (showHeader && droppedSubgroupId != static_cast<VitalSignsDataLink::SubgroupId_t>(-1))
+            if (showHeader && droppedSubgroupId != VitalSignsDataLink::SQUAD_SUBGROUP_ID_NEXT)
             {
                 std::string headerText = std::to_string(droppedSubgroupId + 1);
                 ImVec2 text_size = activeFont->CalcTextSizeA(effectiveFontSize, FLT_MAX, 0.0f, headerText.c_str());
@@ -1812,7 +1812,7 @@ namespace UI::Grid {
                 ImVec2 textPosition = ImVec2(startPosition.x + (max_text_size.x - text_size.x) * 0.5f, startPosition.y + (max_text_size.y - text_size.y) * 0.5f);
                 DrawTextWithDecorators(drawList, font, effectiveFontSize, textPosition, effectiveColor, effectiveShadow, effectiveShadowColor, effectiveOutline, effectiveOutlineColor, headerText);
             }
-            else if (droppedSubgroupId == static_cast<VitalSignsDataLink::SubgroupId_t>(-1))
+            else if (droppedSubgroupId == VitalSignsDataLink::SQUAD_SUBGROUP_ID_NEXT)
             {
                 bool allowDragDrop = Addon::isSquadManagerActive || context.layoutConfig->layout.grid.squadManager.allowDragDropWithoutKeybind;
                 const ImGuiPayload* payload = ImGui::GetDragDropPayload();
